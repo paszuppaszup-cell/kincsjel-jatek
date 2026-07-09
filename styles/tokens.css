@@ -1,0 +1,150 @@
+/* KINCSJEL — Éjjeli Jel design tokens. Single source of truth: every page links
+   this file and reads colors/type/spacing through these custom properties —
+   never hardcode a hex value or px size directly in a page. */
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ---- color: surface ---- */
+  --void: #10151F;
+  --void-deep: #0A0E16;
+  --void-raised: #161C29;
+  --scrim: rgba(6, 8, 13, 0.72);
+
+  /* ---- color: accent ---- */
+  --signal: #E8A23C;
+  --signal-strong: #F4B562;
+  --signal-dim: rgba(232, 162, 60, 0.35);
+  --signal-faint: rgba(232, 162, 60, 0.08);
+  --cipher: #2FA6A0;
+  --cipher-dim: rgba(47, 166, 160, 0.35);
+
+  /* ---- color: text ---- */
+  --parchment: #EDE6D3;
+  --parchment-soft: #D9D2BE;
+  --ash: #8993A6;
+  --ash-dim: #5C6478;
+
+  /* ---- color: semantic (distinct from accent hues) ---- */
+  --success: #5FB488;
+  --success-dim: rgba(95, 180, 136, 0.35);
+  --danger: #D2574A;
+  --danger-dim: rgba(210, 87, 74, 0.35);
+
+  /* ---- type families ---- */
+  --font-display: 'Cormorant SC', serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  /* ---- type scale ---- */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: 2.75rem;
+  --text-4xl: clamp(2.5rem, 6vw, 4rem);
+  --leading-tight: 1.1;
+  --leading-body: 1.65;
+
+  /* ---- spacing scale (4px base) ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+  --space-10: 4rem;
+  --space-12: 6rem;
+
+  /* ---- radius: HUD-sharp components, softer sheets ---- */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-sheet: 20px;
+  --radius-pill: 999px;
+
+  /* ---- elevation / glow ---- */
+  --glow-signal: 0 0 22px rgba(232, 162, 60, 0.55);
+  --glow-signal-soft: 0 0 14px rgba(232, 162, 60, 0.32);
+  --glow-cipher: 0 0 18px rgba(47, 166, 160, 0.45);
+  --shadow-card: 0 18px 40px -24px rgba(0, 0, 0, 0.65);
+  --shadow-sheet: 0 -12px 40px -16px rgba(0, 0, 0, 0.55);
+
+  /* ---- motion ---- */
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 400ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+
+  /* ---- touch ---- */
+  --tap-min: 44px;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--void);
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+body {
+  margin: 0;
+  background: var(--void);
+  color: var(--parchment);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: 0.015em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+code, .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+a { color: inherit; }
+
+img, svg { max-width: 100%; display: block; }
+
+::selection { background: var(--signal-dim); color: var(--parchment); }
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+.reveal { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+  }
+  .reveal.is-visible { opacity: 1; transform: none; }
+}
+
+@keyframes signal-pulse {
+  0%, 100% { opacity: 0.55; filter: drop-shadow(0 0 0 rgba(232, 162, 60, 0)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 6px rgba(232, 162, 60, 0.7)); }
+}
+
+.container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+}

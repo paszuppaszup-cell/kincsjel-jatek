@@ -252,11 +252,13 @@
   position: fixed;
   inset: 0;
   background: var(--scrim);
-  display: flex;
+  display: none;
   align-items: flex-end;
   justify-content: center;
   z-index: 100;
 }
+
+.scrim.is-open { display: flex; }
 
 .sheet {
   width: 100%;
@@ -289,7 +291,111 @@
   box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5), 0 2px 0 rgba(255, 255, 255, 0.04) inset;
 }
 .device__screen {
+  position: relative;
   border-radius: 26px;
   overflow: hidden;
   min-height: 480px;
 }
+
+/* mockups are illustrative — their tabbar must stay clipped inside the
+   device frame, not escape to the real viewport like the live app's does */
+.device .tabbar { position: absolute; }
+
+/* ---------- tabs (segmented switcher, e.g. login/register) ---------- */
+
+.tabs {
+  display: flex;
+}
+
+.tabs__item {
+  flex: 1;
+  min-height: var(--tap-min);
+  padding: var(--space-3) var(--space-4);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid var(--signal-dim);
+  color: var(--ash);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out);
+}
+
+.tabs__item.is-active {
+  color: var(--signal);
+  border-color: var(--signal);
+}
+
+/* ---------- theme filter chips ---------- */
+
+.theme-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
+.theme-chip {
+  min-height: var(--tap-min);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--signal-dim);
+  background: transparent;
+  color: var(--parchment-soft);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out);
+}
+
+.theme-chip:hover { border-color: var(--signal); color: var(--parchment); }
+
+.theme-chip.is-active {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--void-deep);
+}
+
+/* ---------- hunt cards (pálya-választó) ---------- */
+
+.hunt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-5);
+}
+
+.hunt-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hunt-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hunt-card__icon { width: 28px; height: 28px; color: var(--signal); }
+
+.hunt-card__title { font-size: var(--text-xl); margin: 0; }
+
+.hunt-card__meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  color: var(--ash);
+  margin: 0;
+}
+
+.hunt-card__desc {
+  color: var(--parchment-soft);
+  font-size: var(--text-sm);
+  margin: 0;
+  flex: 1;
+}
+
+.hunt-card.is-locked { opacity: 0.7; }
+.hunt-card.is-locked .hunt-card__icon { color: var(--ash-dim); }

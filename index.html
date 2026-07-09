@@ -13,6 +13,18 @@
 
     .visually-hidden-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     .skip-link {
       position: absolute;
       left: var(--space-4);
@@ -214,6 +226,10 @@
       transition: color var(--dur-base) var(--ease-out);
     }
     .footer__link:hover { color: var(--cipher); }
+
+    /* auth modal */
+    .auth-form { display: flex; flex-direction: column; gap: var(--space-4); }
+    .auth-note { font-size: var(--text-xs); color: var(--cipher); margin: 0; }
   </style>
 </head>
 <body>
@@ -250,9 +266,9 @@
       <svg class="rune-icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
       KINCSJEL
     </a>
-    <nav class="site-header__links" aria-label="Fő navigáció">
-      <a class="btn btn--ghost" href="rendszer.html">Dizájnrendszer</a>
-      <a class="btn btn--primary" href="app/aktiv-vadaszat.html">Kezdem a vadászatot</a>
+    <nav class="site-header__links" aria-label="Fiók">
+      <button class="btn btn--secondary" id="openLogin" type="button">Bejelentkezés</button>
+      <button class="btn btn--primary" id="openRegister" type="button">Regisztráció</button>
     </nav>
   </header>
 
@@ -304,6 +320,66 @@
       <div class="legend card card--raised">
         <p class="legend__text">A helyiek ritkán beszélnek róla, de mindenki ismeri a nevét: Farkas Bálint, az órásmester, aki egy őszi éjszakán eltűnt a városból, és magával vitte mindazt, amit egy élet alatt összegyűjtött. Nem temették el, nem adta oda senkinek — elrejtette, és jeleket hagyott maga után: rovásba vésett számokat a templom lépcsőjén, egy térképet, amely hazudik, ha nappal nézed. Azóta mondják: a jelek csak alkonyatkor izzanak fel, akkor, amikor a fény és az árnyék pontosan egyensúlyban áll. Kilencven éve senki nem jutott végig mind a hét jelen.</p>
         <span class="legend__mark">— helyi szájhagyomány, lejegyezve</span>
+      </div>
+    </section>
+
+    <!-- ---------- PÁLYÁK ---------- -->
+    <section class="section container reveal" aria-labelledby="palyak-cim">
+      <h2 class="section__title" id="palyak-cim">Pályák</h2>
+      <p class="section__lead">A város négy pontján négy különböző legenda vár — mindegyiknek saját térképe, saját jelei vannak. Válassz egyet, vagy szűrj tematika szerint.</p>
+
+      <div class="theme-filter" role="group" aria-label="Szűrés tematika szerint">
+        <button class="theme-chip is-active" type="button" data-theme-filter="all">Összes pálya</button>
+        <button class="theme-chip" type="button" data-theme-filter="ejszakai">Éjszakai legenda</button>
+        <button class="theme-chip" type="button" data-theme-filter="ipari">Ipari örökség</button>
+        <button class="theme-chip" type="button" data-theme-filter="folyoparti">Folyóparti rejtély</button>
+        <button class="theme-chip" type="button" data-theme-filter="varosi">Városi legenda</button>
+      </div>
+
+      <div class="hunt-grid">
+        <article class="hunt-card card card--raised" data-theme="ejszakai">
+          <div class="hunt-card__top">
+            <svg class="hunt-card__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
+            <span class="badge badge--cipher">Éjszakai legenda</span>
+          </div>
+          <h3 class="hunt-card__title">Kilenc Rovásjel</h3>
+          <p class="hunt-card__meta">Belváros · 7 jel · kb. 2 óra · Közepes</p>
+          <p class="hunt-card__desc">Farkas Bálint órásmester kilencven évvel ezelőtt rejtette el a kincsét — a kőlépcsőknél kezdődik, ahol a fény és árnyék határa mutatja az utat.</p>
+          <a class="btn btn--primary btn--block" href="app/aktiv-vadaszat.html">Kezdem ezt a pályát</a>
+        </article>
+
+        <article class="hunt-card card is-locked" data-theme="ipari">
+          <div class="hunt-card__top">
+            <svg class="hunt-card__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
+            <span class="badge">Ipari örökség</span>
+          </div>
+          <h3 class="hunt-card__title">Az Utolsó Kohó</h3>
+          <p class="hunt-card__meta">Gyártelep · 5 jel · kb. 1,5 óra · Könnyű</p>
+          <p class="hunt-card__desc">A régi vasöntöde utolsó munkásai saját titkosírást használtak egymás közt — ez a pálya épp most készül.</p>
+          <button class="btn btn--secondary btn--block" type="button" disabled>Hamarosan</button>
+        </article>
+
+        <article class="hunt-card card is-locked" data-theme="folyoparti">
+          <div class="hunt-card__top">
+            <svg class="hunt-card__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
+            <span class="badge">Folyóparti rejtély</span>
+          </div>
+          <h3 class="hunt-card__title">A Malomkerék Titka</h3>
+          <p class="hunt-card__meta">Folyópart · 6 jel · kb. 2 óra · Közepes</p>
+          <p class="hunt-card__desc">Az elhagyott vízimalom kereke állítólag még mindig megfordul, ha valaki kimondja mellette a helyes szót.</p>
+          <button class="btn btn--secondary btn--block" type="button" disabled>Hamarosan</button>
+        </article>
+
+        <article class="hunt-card card is-locked" data-theme="varosi">
+          <div class="hunt-card__top">
+            <svg class="hunt-card__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
+            <span class="badge">Városi legenda</span>
+          </div>
+          <h3 class="hunt-card__title">A Toronyőr Öröksége</h3>
+          <p class="hunt-card__meta">Óváros · 9 jel · kb. 3 óra · Nehéz</p>
+          <p class="hunt-card__desc">A templomtorony utolsó őre olyan jeleket hagyott hátra, amit csak a harangzúgás pillanatában lehet elolvasni.</p>
+          <button class="btn btn--secondary btn--block" type="button" disabled>Hamarosan</button>
+        </article>
       </div>
     </section>
 
@@ -415,6 +491,51 @@
     <a class="footer__link" href="rendszer.html">Dizájnrendszer</a>
   </footer>
 
+  <!-- ---------- BELÉPÉS / REGISZTRÁCIÓ ---------- -->
+  <div class="scrim" id="authScrim" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="authTitle" id="authSheet">
+      <h2 class="visually-hidden" id="authTitle">Belépés vagy regisztráció</h2>
+      <div class="tabs" role="tablist" aria-label="Fiók">
+        <button class="tabs__item is-active" type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="panel-login">Bejelentkezés</button>
+        <button class="tabs__item" type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="panel-register">Regisztráció</button>
+      </div>
+
+      <div class="tabs__panel" id="panel-login" role="tabpanel" aria-labelledby="tab-login" style="padding-top: var(--space-5);">
+        <form class="auth-form" id="loginForm">
+          <div class="field">
+            <label class="field__label" for="login-email">E-mail cím</label>
+            <input class="field__input" type="email" id="login-email" name="email" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label class="field__label" for="login-password">Jelszó</label>
+            <input class="field__input" type="password" id="login-password" name="password" autocomplete="current-password" required>
+          </div>
+          <button class="btn btn--primary btn--block" type="submit">Belépek</button>
+          <p class="auth-note" id="login-note" hidden></p>
+        </form>
+      </div>
+
+      <div class="tabs__panel" id="panel-register" role="tabpanel" aria-labelledby="tab-register" hidden style="padding-top: var(--space-5);">
+        <form class="auth-form" id="registerForm">
+          <div class="field">
+            <label class="field__label" for="register-name">Neved</label>
+            <input class="field__input" type="text" id="register-name" name="name" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label class="field__label" for="register-email">E-mail cím</label>
+            <input class="field__input" type="email" id="register-email" name="email" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label class="field__label" for="register-password">Jelszó</label>
+            <input class="field__input" type="password" id="register-password" name="password" autocomplete="new-password" required>
+          </div>
+          <button class="btn btn--primary btn--block" type="submit">Regisztrálok</button>
+          <p class="auth-note" id="register-note" hidden></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <script>
   (function () {
     var targets = document.querySelectorAll('.reveal');
@@ -425,6 +546,85 @@
       });
     }, { threshold: 0.12 });
     targets.forEach(function (t) { io.observe(t); });
+  })();
+  </script>
+
+  <script>
+  (function () {
+    var scrim = document.getElementById('authScrim');
+    var openLogin = document.getElementById('openLogin');
+    var openRegister = document.getElementById('openRegister');
+    var tabLogin = document.getElementById('tab-login');
+    var tabRegister = document.getElementById('tab-register');
+    var panelLogin = document.getElementById('panel-login');
+    var panelRegister = document.getElementById('panel-register');
+
+    function selectTab(tab) {
+      var isLogin = tab === 'login';
+      tabLogin.classList.toggle('is-active', isLogin);
+      tabRegister.classList.toggle('is-active', !isLogin);
+      tabLogin.setAttribute('aria-selected', String(isLogin));
+      tabRegister.setAttribute('aria-selected', String(!isLogin));
+      panelLogin.hidden = !isLogin;
+      panelRegister.hidden = isLogin;
+    }
+
+    function onKeydown(e) { if (e.key === 'Escape') { closeAuth(); } }
+
+    function openAuth(tab) {
+      selectTab(tab);
+      scrim.classList.add('is-open');
+      scrim.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      document.addEventListener('keydown', onKeydown);
+      var firstField = tab === 'login' ? document.getElementById('login-email') : document.getElementById('register-name');
+      if (firstField) { firstField.focus(); }
+    }
+
+    function closeAuth() {
+      scrim.classList.remove('is-open');
+      scrim.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      document.removeEventListener('keydown', onKeydown);
+    }
+
+    openLogin.addEventListener('click', function () { openAuth('login'); });
+    openRegister.addEventListener('click', function () { openAuth('register'); });
+    tabLogin.addEventListener('click', function () { selectTab('login'); });
+    tabRegister.addEventListener('click', function () { selectTab('register'); });
+    scrim.addEventListener('click', function (e) { if (e.target === scrim) { closeAuth(); } });
+
+    document.getElementById('loginForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var note = document.getElementById('login-note');
+      note.textContent = 'Ez egy demó — a fiókkezelés még nincs bekötve. Egyelőre regisztráció nélkül is kipróbálhatod a Kilenc Rovásjel pályát.';
+      note.hidden = false;
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var note = document.getElementById('register-note');
+      note.textContent = 'Ez egy demó — a fiókkezelés még nincs bekötve. Egyelőre regisztráció nélkül is kipróbálhatod a Kilenc Rovásjel pályát.';
+      note.hidden = false;
+    });
+  })();
+  </script>
+
+  <script>
+  (function () {
+    var chips = document.querySelectorAll('.theme-chip');
+    var cards = document.querySelectorAll('.hunt-card');
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        chips.forEach(function (c) { c.classList.remove('is-active'); });
+        chip.classList.add('is-active');
+        var theme = chip.getAttribute('data-theme-filter');
+        cards.forEach(function (card) {
+          var match = theme === 'all' || card.getAttribute('data-theme') === theme;
+          card.style.display = match ? '' : 'none';
+        });
+      });
+    });
   })();
   </script>
 

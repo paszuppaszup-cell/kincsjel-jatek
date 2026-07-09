@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aktív vadászat — KINCSJEL · Éjjeli Jel</title>
+  <meta name="description" content="A 3. jel most izzik. Kövesd a nyomvonalat, és folytasd a nyomozást, mielőtt a fény elfordul.">
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="../styles/components.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    /* ---------- page-specific layout: composed only from tokens.css variables ---------- */
+
+    .visually-hidden-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* center the phone-width screen on larger viewports */
+    body { display: flex; justify-content: center; }
+    .screen { width: 100%; max-width: 480px; }
+
+    .topbar__left { display: flex; align-items: center; gap: var(--space-2); }
+
+    /* ---- journey / nyomvonal panel ---- */
+    .path-panel { display: flex; flex-direction: column; gap: var(--space-3); }
+    .path-panel__caption {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      letter-spacing: 0.05em;
+      color: var(--ash);
+    }
+    .path-panel__caption strong { color: var(--signal); font-weight: 600; }
+
+    .path-map { width: 100%; height: auto; overflow: visible; }
+    .path-map__line { fill: none; stroke: var(--ash-dim); stroke-width: 2; stroke-linecap: round; }
+    .path-map__line--done { stroke: var(--signal); }
+
+    .node--done circle { fill: var(--signal); }
+    .node--done path { stroke: var(--void-deep); }
+
+    .node--active .node__ring { stroke: var(--signal); }
+    .node--active .node__core { fill: var(--signal); }
+    @media (prefers-reduced-motion: no-preference) {
+      .node--active { animation: signal-pulse 3.2s ease-in-out infinite; }
+    }
+
+    .node--locked circle { stroke: var(--ash-dim); opacity: 0.7; }
+    .node--locked .node__lock { stroke: var(--ash-dim); opacity: 0.85; }
+
+    /* ---- current clue card ---- */
+    .clue-teaser {
+      color: var(--parchment-soft);
+      font-size: var(--text-base);
+      margin: var(--space-3) 0 var(--space-4);
+    }
+    .clue-card__badge { margin: 0 0 var(--space-4); display: inline-flex; }
+    .clue-card__cta { margin-top: 0; }
+
+    /* ---- stats row ---- */
+    .stats-row { display: flex; flex-wrap: wrap; gap: var(--space-5); }
+    .stat { display: flex; flex-direction: column; gap: var(--space-1); min-width: 84px; }
+    .stat__value { font-size: var(--text-lg); color: var(--parchment); }
+    .stat__label { font-size: var(--text-xs); color: var(--ash); }
+  </style>
+</head>
+<body>
+
+  <!-- ---------- ikon-sprite: hatszög-rúna + a tabbar vonalas ikonjai, újrafelhasználva ---------- -->
+  <svg class="visually-hidden-sprite" aria-hidden="true">
+    <defs>
+      <symbol id="icon-rune" viewBox="0 0 48 48">
+        <polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
+        <path d="M24 16 L24 34 M24 22 L16 14 M24 22 L32 14" stroke="currentColor" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-compass" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.6" fill="none" />
+        <path d="M12 6.5 14 12 12 17.5 10 12Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-journal" viewBox="0 0 24 24">
+        <rect x="5" y="4" width="14" height="16" rx="1" stroke="currentColor" stroke-width="1.6" fill="none" />
+        <path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+      </symbol>
+      <symbol id="icon-profile" viewBox="0 0 24 24">
+        <circle cx="12" cy="9" r="3.2" stroke="currentColor" stroke-width="1.6" fill="none" />
+        <path d="M5.5 19.5c1.2-3.4 4-5 6.5-5s5.3 1.6 6.5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="screen">
+
+    <header class="topbar">
+      <span class="topbar__left">
+        <svg class="rune-icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
+        <span class="topbar__brand">KINCSJEL</span>
+      </span>
+      <span class="topbar__meta">3 / 7 JEL</span>
+    </header>
+
+    <main class="screen__body">
+
+      <!-- ---------- NYOMVONAL ---------- -->
+      <section class="path-panel reveal" aria-label="Haladásod a hét jel között">
+        <svg class="path-map" viewBox="0 0 320 90" aria-hidden="true" focusable="false">
+          <path class="path-map__line" d="M20,46 L68,24 L116,60 L164,28 L212,56 L260,26 L300,48" />
+          <path class="path-map__line path-map__line--done" d="M20,46 L68,24 L116,60" />
+
+          <g class="node node--done" transform="translate(20,46)">
+            <circle r="7" />
+            <path d="M-3,0 L-0.5,2.6 L3.6,-2.6" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+
+          <g class="node node--done" transform="translate(68,24)">
+            <circle r="7" />
+            <path d="M-3,0 L-0.5,2.6 L3.6,-2.6" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+
+          <g class="node node--active" transform="translate(116,60)">
+            <circle class="node__ring" r="10" stroke-width="2" fill="none" />
+            <circle class="node__core" r="4" />
+          </g>
+
+          <g class="node node--locked" transform="translate(164,28)">
+            <circle r="6" stroke-width="1.75" fill="none" />
+            <path class="node__lock" d="M-3.5,-0.5 h7 v5.5 h-7 Z M-2,-0.5 v-2 a2,2 0 0 1 4,0 v2" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+
+          <g class="node node--locked" transform="translate(212,56)">
+            <circle r="6" stroke-width="1.75" fill="none" />
+            <path class="node__lock" d="M-3.5,-0.5 h7 v5.5 h-7 Z M-2,-0.5 v-2 a2,2 0 0 1 4,0 v2" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+
+          <g class="node node--locked" transform="translate(260,26)">
+            <circle r="6" stroke-width="1.75" fill="none" />
+            <path class="node__lock" d="M-3.5,-0.5 h7 v5.5 h-7 Z M-2,-0.5 v-2 a2,2 0 0 1 4,0 v2" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+
+          <g class="node node--locked" transform="translate(300,48)">
+            <circle r="6" stroke-width="1.75" fill="none" />
+            <path class="node__lock" d="M-3.5,-0.5 h7 v5.5 h-7 Z M-2,-0.5 v-2 a2,2 0 0 1 4,0 v2" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+        </svg>
+        <p class="path-panel__caption"><strong>2 jel</strong> megfejtve · most a <strong>3.</strong> izzik · <strong>4 jel</strong> még sötétben vár</p>
+        <p class="visually-hidden">Eddig két jelet találtál meg a hétből. Jelenleg a harmadik jelen dolgozol. A negyediktől a hetedikig minden jel zárva van, amíg oda nem érsz.</p>
+      </section>
+
+      <!-- ---------- AKTUÁLIS NYOM ---------- -->
+      <div class="card reveal">
+        <span class="card__label">3. jel</span>
+        <p class="clue-teaser">A fény és az árnyék határa ma este ismét egy vonalba kerül a kőlépcsőn — utoljára akkor mozdult, amikor Farkas Bálint is ott állt.</p>
+        <p class="clue-card__badge"><span class="badge badge--cipher">Belváros · alkonyat után</span></p>
+        <a class="btn btn--primary btn--block clue-card__cta" href="rejtveny.html">Folytatom a nyomozást</a>
+      </div>
+
+      <!-- ---------- STATISZTIKA ---------- -->
+      <section class="stats-row reveal" aria-label="Eddigi statisztikáid">
+        <div class="stat">
+          <span class="stat__value mono">01:24:07</span>
+          <span class="stat__label">Eltelt idő ezen a jelen</span>
+        </div>
+        <div class="stat">
+          <span class="stat__value mono">2</span>
+          <span class="stat__label">Felhasznált segítség</span>
+        </div>
+        <div class="stat">
+          <span class="stat__value mono">2 / 7</span>
+          <span class="stat__label">Megfejtett jel eddig</span>
+        </div>
+      </section>
+
+    </main>
+
+    <nav class="tabbar" aria-label="Alsó navigáció">
+      <a class="tabbar__item" href="aktiv-vadaszat.html" aria-current="page">
+        <svg aria-hidden="true"><use href="#icon-compass"></use></svg>
+        Vadászat
+      </a>
+      <a class="tabbar__item" href="#" aria-disabled="true" title="Hamarosan elérhető">
+        <svg aria-hidden="true"><use href="#icon-journal"></use></svg>
+        Napló
+      </a>
+      <a class="tabbar__item" href="#" aria-disabled="true" title="Hamarosan elérhető">
+        <svg aria-hidden="true"><use href="#icon-profile"></use></svg>
+        Profil
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+  (function () {
+    var targets = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) { targets.forEach(function(t){t.classList.add('is-visible');}); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { entry.target.classList.add('is-visible'); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.12 });
+    targets.forEach(function (t) { io.observe(t); });
+  })();
+
+  // Napló / Profil egyelőre placeholder — ne ugorjon élesben sehova, amíg nincs saját képernyője.
+  document.querySelectorAll('.tabbar__item[aria-disabled="true"]').forEach(function (el) {
+    el.addEventListener('click', function (e) { e.preventDefault(); });
+  });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rendszer — KINCSJEL | Élő stíluskalauz</title>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<style>
+  /* rendszer.html — oldal-specifikus kiegészítések, kizárólag a tokens.css / components.css
+     már létező változóira és mintáira építve. Nincs új szín, betűtípus vagy raw px betűméret. */
+
+  .sys-nav {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: var(--void-deep);
+  }
+  .sys-nav__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    padding-bottom: var(--space-4);
+  }
+  .sys-nav__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tap-min);
+    color: var(--parchment-soft);
+    text-decoration: none;
+    font-size: var(--text-sm);
+    transition: color var(--dur-base) var(--ease-out);
+  }
+  .sys-nav__back:hover { color: var(--signal); }
+  .sys-nav__tag {
+    color: var(--ash);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+  }
+
+  .sys-quicknav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    padding-bottom: var(--space-4);
+  }
+  .sys-quicknav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.05em;
+    color: var(--ash);
+    text-decoration: none;
+    padding: var(--space-1) 0;
+  }
+  .sys-quicknav a:hover { color: var(--cipher); }
+
+  .sys-section {
+    padding-top: var(--space-10);
+    padding-bottom: var(--space-10);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .sys-section:last-of-type { border-bottom: none; }
+
+  .sys-section h2 { font-size: var(--text-3xl); margin-bottom: var(--space-3); }
+  .sys-lede { max-width: 62ch; color: var(--parchment-soft); font-size: var(--text-lg); }
+
+  .sys-subhead {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: var(--text-sm);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cipher);
+    margin: var(--space-8) 0 var(--space-4);
+  }
+  .sys-subhead:first-of-type { margin-top: var(--space-6); }
+
+  .component-block { margin-bottom: var(--space-8); }
+  .component-block:last-child { margin-bottom: 0; }
+  .component-block__tag {
+    display: inline-block;
+    font-size: var(--text-xs);
+    color: var(--ash);
+    margin-bottom: var(--space-3);
+  }
+
+  /* -- színpaletta -- */
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: var(--space-4);
+  }
+  .swatch {
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--void-raised);
+  }
+  .swatch__color { height: 4.5rem; }
+  .swatch__meta { padding: var(--space-3); display: flex; flex-direction: column; gap: 0.2rem; }
+  .swatch__name { font-size: var(--text-sm); font-weight: 600; }
+  .swatch__code { font-size: var(--text-xs); color: var(--ash); letter-spacing: 0.02em; }
+
+  /* -- tipográfia specimen -- */
+  .type-row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-5);
+    padding: var(--space-4) 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    flex-wrap: wrap;
+  }
+  .type-row:first-of-type { border-top: none; }
+  .type-row__tag {
+    flex: none;
+    width: 7rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--ash);
+    letter-spacing: 0.04em;
+  }
+  .type-row__sample { flex: 1 1 20rem; color: var(--parchment); }
+  .fs-4xl { font-size: var(--text-4xl); }
+  .fs-3xl { font-size: var(--text-3xl); }
+  .fs-2xl { font-size: var(--text-2xl); }
+  .fs-xl  { font-size: var(--text-xl); }
+  .fs-lg  { font-size: var(--text-lg); }
+  .fs-base{ font-size: var(--text-base); }
+  .fs-sm  { font-size: var(--text-sm); }
+  .fs-xs  { font-size: var(--text-xs); }
+
+  /* -- térköz-skála -- */
+  .space-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-2) 0;
+  }
+  .space-row__tag {
+    flex: none;
+    width: 12rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--ash);
+  }
+  .space-row__bar {
+    height: 1.25rem;
+    background: var(--signal-faint);
+    border: 1px solid var(--signal-dim);
+    border-left: 3px solid var(--signal);
+  }
+
+  /* -- komponens-showcase segédosztályok -- */
+  .showcase-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5);
+    align-items: flex-end;
+  }
+  .showcase-item { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+  .showcase-item__label { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); }
+
+  /* statikus hover-állapot bemutatásához — pontosan a valós :hover szabályokat tükrözi */
+  .btn--primary.is-demo-hover { filter: brightness(1.08); box-shadow: var(--glow-signal); }
+  .btn--secondary.is-demo-hover { border-color: var(--signal); box-shadow: var(--glow-signal-soft); }
+  .btn--ghost.is-demo-hover { border-color: var(--cipher); box-shadow: var(--glow-cipher); }
+  .btn--danger.is-demo-hover { border-color: var(--danger); }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--space-5);
+  }
+
+  .card-grid { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+  .card-grid > .card { flex: 1 1 16rem; }
+
+  .badge-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+
+  .tabbar-demo {
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    max-width: 26rem;
+  }
+  .tabbar-demo .tabbar { position: static; }
+
+  .sheet__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
+
+  #demoScrim { display: none; }
+  #demoScrim.is-open { display: flex; }
+
+  /* -- ikon-nyelv -- */
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: var(--space-4);
+  }
+  .icon-card { text-align: center; }
+  .icon-card svg { width: 30px; height: 30px; margin: 0 auto var(--space-3); color: var(--signal); }
+  .icon-card__name { font-size: var(--text-sm); font-weight: 600; }
+  .icon-card__use { font-size: var(--text-xs); color: var(--ash); margin-top: var(--space-1); }
+
+  .sys-footer {
+    padding: var(--space-8) 0 var(--space-10);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--ash);
+    font-size: var(--text-sm);
+  }
+  .sys-footer a { color: var(--cipher); }
+
+  @media (max-width: 640px) {
+    .type-row__tag, .space-row__tag { width: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="sys-nav">
+  <div class="container sys-nav__inner">
+    <a class="sys-nav__back" href="index.html">← Vissza a nyitóoldalra</a>
+    <span class="sys-nav__tag">Rendszer / élő stíluskalauz</span>
+  </div>
+  <nav class="container sys-quicknav" aria-label="Ugrás a szakaszokhoz">
+    <a href="#bevezeto">Bevezető</a>
+    <a href="#szinek">Színek</a>
+    <a href="#tipografia">Tipográfia</a>
+    <a href="#terkoz">Térköz</a>
+    <a href="#komponensek">Komponensek</a>
+    <a href="#ikonok">Ikonok</a>
+  </nav>
+</header>
+
+<main>
+
+  <section class="container sys-section reveal" id="bevezeto">
+    <span class="card__label sys-eyebrow">Referencia</span>
+    <h2>A rendszer</h2>
+    <p class="sys-lede">Ez az oldal nem a legenda része — ez a térkép, amit magunknak rajzoltunk. Minden szín, betű, térköz és komponens, ami az Éjjeli Jel felületeit életben tartja, itt van egy helyen. Amikor új képernyőt építesz, ide térj vissza: ha egy szín, forma vagy hangnem nincs lefektetve idelent, az nem tartozik az Éjjeli Jelhez.</p>
+    <p class="sys-lede">Az alábbi elemek élők. Kattints a gombokra, tölts ki egy mezőt, nyisd meg a jelzést — amit itt látsz, pontosan az, amit a játékos is lát a képernyőjén, semmi elrejtett trükk.</p>
+  </section>
+
+  <section class="container sys-section reveal" id="szinek">
+    <span class="card__label sys-eyebrow">01 · Paletta</span>
+    <h2>Szín- és jelnyelv</h2>
+    <p class="sys-lede">Két akcentszín él csak. A borostyán <strong>Signal</strong> a cselekvésre hívó jeleké — az elsődleges gomboké és magáé a "jelzésé". A hideg türkiz <strong>Cipher</strong> a rejtett adatoké: kódoké, koordinátáké, másodlagos gomboké. A <strong>Success</strong> és <strong>Danger</strong> sosem díszít — kizárólag állapotot jelent.</p>
+
+    <p class="sys-subhead">Felület</p>
+    <div class="swatch-grid">
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--void);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Void</span><span class="swatch__code mono">--void · #10151F</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--void-deep);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Void mély</span><span class="swatch__code mono">--void-deep · #0A0E16</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--void-raised);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Void emelt</span><span class="swatch__code mono">--void-raised · #161C29</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--scrim);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Scrim</span><span class="swatch__code mono">--scrim · rgba(6,8,13,.72)</span></div>
+      </div>
+    </div>
+
+    <p class="sys-subhead">Akcent</p>
+    <div class="swatch-grid">
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--signal);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Signal</span><span class="swatch__code mono">--signal · #E8A23C</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--signal-strong);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Signal erős</span><span class="swatch__code mono">--signal-strong · #F4B562</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--signal-dim);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Signal halvány</span><span class="swatch__code mono">--signal-dim · rgba(232,162,60,.35)</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--signal-faint);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Signal parány</span><span class="swatch__code mono">--signal-faint · rgba(232,162,60,.08)</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--cipher);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Cipher</span><span class="swatch__code mono">--cipher · #2FA6A0</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--cipher-dim);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Cipher halvány</span><span class="swatch__code mono">--cipher-dim · rgba(47,166,160,.35)</span></div>
+      </div>
+    </div>
+
+    <p class="sys-subhead">Szöveg</p>
+    <div class="swatch-grid">
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--parchment);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Pergamen</span><span class="swatch__code mono">--parchment · #EDE6D3</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--parchment-soft);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Pergamen lágy</span><span class="swatch__code mono">--parchment-soft · #D9D2BE</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--ash);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Hamu</span><span class="swatch__code mono">--ash · #8993A6</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--ash-dim);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Hamu tompa</span><span class="swatch__code mono">--ash-dim · #5C6478</span></div>
+      </div>
+    </div>
+
+    <p class="sys-subhead">Szemantika</p>
+    <div class="swatch-grid">
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--success);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Siker</span><span class="swatch__code mono">--success · #5FB488</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--success-dim);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Siker halvány</span><span class="swatch__code mono">--success-dim · rgba(95,180,136,.35)</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--danger);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Veszély</span><span class="swatch__code mono">--danger · #D2574A</span></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch__color" style="background: var(--danger-dim);"></div>
+        <div class="swatch__meta"><span class="swatch__name">Veszély halvány</span><span class="swatch__code mono">--danger-dim · rgba(210,87,74,.35)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container sys-section reveal" id="tipografia">
+    <span class="card__label sys-eyebrow">02 · Betűk</span>
+    <h2>Tipográfia</h2>
+    <p class="sys-lede">Három betűtípus, három szerep. A <strong>Cormorant SC</strong> a cím és a wordmark hangja — halkan drámai, sosem törzsszöveghez. Az <strong>IBM Plex Sans</strong> visz mindent, amit a játékos olvas. Az <strong>IBM Plex Mono</strong> minden számnak, kódnak és koordinátának a nyelve — mindig tabular-nums.</p>
+
+    <p class="sys-subhead">Display · Cormorant SC</p>
+    <div class="type-row">
+      <span class="type-row__tag">--text-4xl</span>
+      <span class="type-row__sample fs-4xl">Éjjeli Jel</span>
+    </div>
+    <div class="type-row">
+      <span class="type-row__tag">--text-3xl</span>
+      <span class="type-row__sample fs-3xl">A jel csak alkonyatkor mutatja magát.</span>
+    </div>
+    <div class="type-row">
+      <span class="type-row__tag">--text-2xl</span>
+      <span class="type-row__sample fs-2xl">Kövesd a fényt, mielőtt kihuny.</span>
+    </div>
+    <div class="type-row">
+      <span class="type-row__tag">--text-xl</span>
+      <span class="type-row__sample fs-xl">Harmadik fa. Kéreg, nem ág.</span>
+    </div>
+
+    <p class="sys-subhead">Body · IBM Plex Sans</p>
+    <div class="type-row">
+      <span class="type-row__tag">--text-lg</span>
+      <span class="type-row__sample fs-lg">Ne a nyilvánvalót nézd. A jel ott lapul, ahol a fény már nem ér el.</span>
+    </div>
+    <div class="type-row">
+      <span class="type-row__tag">--text-base</span>
+      <span class="type-row__sample fs-base">Minden nyom pontos: a helyszín, az idő, a részletek. A rejtvény nem díszlet — a térkép része.</span>
+    </div>
+    <div class="type-row">
+      <span class="type-row__tag">--text-sm</span>
+      <span class="type-row__sample fs-sm">Segítség: egy kártya csak egyszer fordítható meg.</span>
+    </div>
+    <div class="type-row">
+      <span class="type-row__tag">--text-xs</span>
+      <span class="type-row__sample fs-xs">3 / 7 JEL MEGFEJTVE</span>
+    </div>
+
+    <p class="sys-subhead">Mono · IBM Plex Mono</p>
+    <div class="type-row">
+      <span class="type-row__tag">--text-lg</span>
+      <span class="type-row__sample fs-lg mono">47.4979° É · 19.0402° K</span>
+    </div>
+    <div class="type-row">
+      <span class="type-row__tag">--text-base</span>
+      <span class="type-row__sample fs-base mono">KÓD: 3F-19-A</span>
+    </div>
+    <div class="type-row">
+      <span class="type-row__tag">--text-sm</span>
+      <span class="type-row__sample fs-sm mono">IDŐBÉLYEG 03:41:07</span>
+    </div>
+    <div class="type-row">
+      <span class="type-row__tag">--text-xs</span>
+      <span class="type-row__sample fs-xs mono">SESSION #0007 · STÁTUSZ: AKTÍV</span>
+    </div>
+  </section>
+
+  <section class="container sys-section reveal" id="terkoz">
+    <span class="card__label sys-eyebrow">03 · Ritmus</span>
+    <h2>Térköz-skála</h2>
+    <p class="sys-lede">4px-es alapegységre épülő skála. Minden padding, gap és margó ebből a nyolc értékből választ — sosem szabadkézi számból.</p>
+
+    <div class="space-row"><span class="space-row__tag mono">--space-1 · 0.25rem / 4px</span><div class="space-row__bar" style="width: var(--space-1);"></div></div>
+    <div class="space-row"><span class="space-row__tag mono">--space-2 · 0.5rem / 8px</span><div class="space-row__bar" style="width: var(--space-2);"></div></div>
+    <div class="space-row"><span class="space-row__tag mono">--space-3 · 0.75rem / 12px</span><div class="space-row__bar" style="width: var(--space-3);"></div></div>
+    <div class="space-row"><span class="space-row__tag mono">--space-4 · 1rem / 16px</span><div class="space-row__bar" style="width: var(--space-4);"></div></div>
+    <div class="space-row"><span class="space-row__tag mono">--space-5 · 1.5rem / 24px</span><div class="space-row__bar" style="width: var(--space-5);"></div></div>
+    <div class="space-row"><span class="space-row__tag mono">--space-6 · 2rem / 32px</span><div class="space-row__bar" style="width: var(--space-6);"></div></div>
+    <div class="space-row"><span class="space-row__tag mono">--space-8 · 3rem / 48px</span><div class="space-row__bar" style="width: var(--space-8);"></div></div>
+    <div class="space-row"><span class="space-row__tag mono">--space-10 · 4rem / 64px</span><div class="space-row__bar" style="width: var(--space-10);"></div></div>
+    <div class="space-row"><span class="space-row__tag mono">--space-12 · 6rem / 96px</span><div class="space-row__bar" style="width: var(--space-12);"></div></div>
+  </section>
+
+  <section class="container sys-section reveal" id="komponensek">
+    <span class="card__label sys-eyebrow">04 · Építőelemek</span>
+    <h2>Élő komponensek</h2>
+    <p class="sys-lede">Ezek a pontos osztályok, amikkel minden képernyőt fel kell építeni. Ha egy elem hiányzik innen, előbb ide vedd fel — csak utána használd valamelyik oldalon.</p>
+
+    <p class="sys-subhead">Gombok</p>
+
+    <div class="component-block">
+      <span class="component-block__tag mono">.btn.btn--primary</span>
+      <div class="showcase-row">
+        <div class="showcase-item"><button type="button" class="btn btn--primary">Kezdem a vadászatot</button><span class="showcase-item__label">normál</span></div>
+        <div class="showcase-item"><button type="button" class="btn btn--primary is-demo-hover">Kezdem a vadászatot</button><span class="showcase-item__label">hover / fókusz</span></div>
+        <div class="showcase-item"><button type="button" class="btn btn--primary" disabled>Kezdem a vadászatot</button><span class="showcase-item__label">letiltva</span></div>
+      </div>
+    </div>
+
+    <div class="component-block">
+      <span class="component-block__tag mono">.btn.btn--secondary</span>
+      <div class="showcase-row">
+        <div class="showcase-item"><button type="button" class="btn btn--secondary">Elmentem a nyomot</button><span class="showcase-item__label">normál</span></div>
+        <div class="showcase-item"><button type="button" class="btn btn--secondary is-demo-hover">Elmentem a nyomot</button><span class="showcase-item__label">hover / fókusz</span></div>
+        <div class="showcase-item"><button type="button" class="btn btn--secondary" disabled>Elmentem a nyomot</button><span class="showcase-item__label">letiltva</span></div>
+      </div>
+    </div>
+
+    <div class="component-block">
+      <span class="component-block__tag mono">.btn.btn--ghost</span>
+      <div class="showcase-row">
+        <div class="showcase-item"><button type="button" class="btn btn--ghost">Kérek egy segítséget</button><span class="showcase-item__label">normál</span></div>
+        <div class="showcase-item"><button type="button" class="btn btn--ghost is-demo-hover">Kérek egy segítséget</button><span class="showcase-item__label">hover / fókusz</span></div>
+        <div class="showcase-item"><button type="button" class="btn btn--ghost" disabled>Kérek egy segítséget</button><span class="showcase-item__label">letiltva</span></div>
+      </div>
+    </div>
+
+    <div class="component-block">
+      <span class="component-block__tag mono">.btn.btn--danger</span>
+      <div class="showcase-row">
+        <div class="showcase-item"><button type="button" class="btn btn--danger">Feladom a vadászatot</button><span class="showcase-item__label">normál</span></div>
+        <div class="showcase-item"><button type="button" class="btn btn--danger is-demo-hover">Feladom a vadászatot</button><span class="showcase-item__label">hover / fókusz</span></div>
+        <div class="showcase-item"><button type="button" class="btn btn--danger" disabled>Feladom a vadászatot</button><span class="showcase-item__label">letiltva</span></div>
+      </div>
+    </div>
+
+    <p class="sys-subhead">Mezők</p>
+    <div class="field-grid">
+      <div class="field">
+        <label class="field__label" for="fld-alap">A jel kódneve</label>
+        <input class="field__input" type="text" id="fld-alap" placeholder="Pl. Éjjeli füttyszó">
+      </div>
+      <div class="field field--error">
+        <label class="field__label" for="fld-hiba">A válaszod</label>
+        <input class="field__input" type="text" id="fld-hiba" placeholder="Írd be a választ" aria-describedby="fld-hiba-helper">
+        <span class="field__helper" id="fld-hiba-helper">Írd be a választ, mielőtt beküldöd.</span>
+      </div>
+      <div class="field field--success">
+        <label class="field__label" for="fld-siker">A válaszod</label>
+        <input class="field__input" type="text" id="fld-siker" value="HOLLÓFA" aria-describedby="fld-siker-helper">
+        <span class="field__helper" id="fld-siker-helper">Ez a jel megfejtve.</span>
+      </div>
+    </div>
+
+    <p class="sys-subhead">Kártyák</p>
+    <div class="card-grid">
+      <div class="card">
+        <span class="card__label">3. jel</span>
+        <p>A fény és az árnyék határán, a harmadik fánál — nézd, mi van a kérgébe vésve.</p>
+        <span class="card__meta">Széchenyi-hegy · alkonyat</span>
+      </div>
+      <div class="card card--raised">
+        <span class="card__label">Komponens: card--raised</span>
+        <h3>Emelt kártya mélyebb tartalomhoz</h3>
+        <p>Ezt a variánst használd, ha a kártya önmagában képernyő-szintű tartalmat hordoz — például a teljes rejtvényszöveget —, nem pedig egy kisebb, listaszerű elemet.</p>
+      </div>
+    </div>
+
+    <p class="sys-subhead">Jelvények és haladás</p>
+    <div class="component-block">
+      <div class="badge-row">
+        <span class="badge">Aktív nyom</span>
+        <span class="badge badge--cipher">GPS: 47.51° É</span>
+        <span class="badge badge--success">Megfejtve</span>
+      </div>
+    </div>
+    <div class="component-block">
+      <div class="progress-dots" aria-label="3 a 7 jelből megfejtve">
+        <span>●</span><span>●</span><span>●</span><span class="dim">○</span><span class="dim">○</span><span class="dim">○</span><span class="dim">○</span>
+      </div>
+    </div>
+
+    <p class="sys-subhead">Alsó navigáció (tabbar)</p>
+    <div class="tabbar-demo">
+      <nav class="tabbar" aria-label="Alsó navigáció, minta">
+        <button type="button" class="tabbar__item" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5 L9 3 L15 5 L20 3 V19 L15 21 L9 19 L4 21 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 3 V19 M15 5 V21" stroke="currentColor" stroke-width="1.1" opacity="0.6"/></svg>
+          Vadászat
+        </button>
+        <button type="button" class="tabbar__item">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5 C7 3.5 9.5 3.5 12 4.5 C14.5 3.5 17 3.5 19 4.5 V18.5 C17 17.5 14.5 17.5 12 18.5 C9.5 17.5 7 17.5 5 18.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><line x1="12" y1="4.5" x2="12" y2="18.5" stroke="currentColor" stroke-width="1.2"/></svg>
+          Napló
+        </button>
+        <button type="button" class="tabbar__item">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 19.5 C6.5 16 9 14.5 12 14.5 C15 14.5 17.5 16 19 19.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Profil
+        </button>
+      </nav>
+    </div>
+
+    <p class="sys-subhead">Felugró jelzés (sheet)</p>
+    <div class="component-block">
+      <p class="sys-lede" style="font-size: var(--text-base); margin-bottom: var(--space-4);">Alulról felcsúszó felület megerősítéshez vagy plusz információhoz. Escape-fel és a háttérre kattintva is bezárható.</p>
+      <button type="button" class="btn btn--secondary" id="openSheetBtn">Megnyitom a mintajelzést</button>
+    </div>
+
+  </section>
+
+  <section class="container sys-section reveal" id="ikonok">
+    <span class="card__label sys-eyebrow">05 · Jelek</span>
+    <h2>Ikon-nyelv</h2>
+    <p class="sys-lede">Szögletes, vonalas jelek — sosem emoji. A hatszögbe zárt rúna a visszatérő márka-motívum; minden további ikon ugyanazt a vonalvastagságot és szögletességet követi.</p>
+
+    <div class="icon-grid">
+      <div class="card card--raised icon-card">
+        <svg viewBox="0 0 32 32" class="rune-icon rune-icon--pulse" aria-hidden="true">
+          <polygon points="16,3 27,9.5 27,22.5 16,29 5,22.5 5,9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M16 9 V23 M11 16 L16 11 L21 16 L16 21 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+        <p class="icon-card__name">Rúna</p>
+        <p class="icon-card__use">Márka-motívum, wordmark mellett és ünneplő állapotban</p>
+      </div>
+      <div class="card card--raised icon-card">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5 L9 3 L15 5 L20 3 V19 L15 21 L9 19 L4 21 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M9 3 V19 M15 5 V21" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+          <path d="M6.5 17 L11 12 L14 14 L18 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="2 2"/>
+          <circle cx="18" cy="8" r="1.3" fill="currentColor" stroke="none"/>
+        </svg>
+        <p class="icon-card__name">Térkép</p>
+        <p class="icon-card__use">Nyomvonal, helyszín, navigáció</p>
+      </div>
+      <div class="card card--raised icon-card">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M8 11 V7.5 a4 4 0 0 1 8 0 V11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="12" y1="15" x2="12" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <p class="icon-card__name">Zárt jel</p>
+        <p class="icon-card__use">Még megfejtetlen vagy elérhetetlen állomás</p>
+      </div>
+      <div class="card card--raised icon-card">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M8 11 V7.5 a4 4 0 0 1 7.4 -2.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M9 15.5 L11.2 17.7 L15.5 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p class="icon-card__name">Megfejtve</p>
+        <p class="icon-card__use">Sikeresen lezárt jel vagy beküldött helyes válasz</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="sys-footer">
+  <div class="container">
+    KINCSJEL — Éjjeli Jel dizájnrendszer. <a href="index.html">Vissza a nyitóoldalra</a>
+  </div>
+</footer>
+
+<div class="scrim" id="demoScrim" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="demoSheetTitle" id="demoSheet">
+    <span class="card__label">Sheet komponens</span>
+    <h3 id="demoSheetTitle">Ez egy induló jelzés.</h3>
+    <p>Ilyen felület jelenik meg, amikor egy döntés súlyát meg kell erősíteni, vagy egy plusz részletet kell megmutatni anélkül, hogy elhagynánk az aktuális képernyőt.</p>
+    <p class="card__meta">ESC vagy a háttérre kattintás bezárja.</p>
+    <div class="sheet__actions">
+      <button type="button" class="btn btn--primary" id="closeSheetBtnPrimary">Értem</button>
+      <button type="button" class="btn btn--ghost" id="closeSheetBtnGhost">Bezárom</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var targets = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)) { targets.forEach(function(t){t.classList.add('is-visible');}); return; }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) { entry.target.classList.add('is-visible'); io.unobserve(entry.target); }
+    });
+  }, { threshold: 0.12 });
+  targets.forEach(function (t) { io.observe(t); });
+})();
+</script>
+
+<script>
+(function () {
+  var openBtn = document.getElementById('openSheetBtn');
+  var scrim = document.getElementById('demoScrim');
+  var closePrimary = document.getElementById('closeSheetBtnPrimary');
+  var closeGhost = document.getElementById('closeSheetBtnGhost');
+  if (!openBtn || !scrim) return;
+
+  function onKeydown(e) {
+    if (e.key === 'Escape') { closeSheet(); }
+  }
+
+  function openSheet() {
+    scrim.classList.add('is-open');
+    scrim.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeydown);
+    if (closeGhost) { closeGhost.focus(); }
+  }
+
+  function closeSheet() {
+    scrim.classList.remove('is-open');
+    scrim.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    document.removeEventListener('keydown', onKeydown);
+    openBtn.focus();
+  }
+
+  openBtn.addEventListener('click', openSheet);
+  if (closePrimary) { closePrimary.addEventListener('click', closeSheet); }
+  if (closeGhost) { closeGhost.addEventListener('click', closeSheet); }
+  scrim.addEventListener('click', function (e) {
+    if (e.target === scrim) { closeSheet(); }
+  });
+})();
+</script>
+
+</body>
+</html>

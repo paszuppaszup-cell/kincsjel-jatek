@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Megtaláltad a jelet! — KINCSJEL · Éjjeli Jel</title>
+  <meta name="description" content="A harmadik jel megfejtve. Nézd meg az eddigi utadat, és indulj tovább a negyedik jel felé, mielőtt újra leszáll az éjszaka.">
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="../styles/components.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    /* ---------- page-specific layout: composed only from tokens.css variables ---------- */
+
+    .visually-hidden-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+    /* center the phone-width screen on larger viewports */
+    body { display: flex; justify-content: center; }
+    .screen { width: 100%; max-width: 480px; }
+
+    /* ---- celebratory centerpiece (no topbar on this end-state screen) ---- */
+    .screen__body.celebrate {
+      justify-content: center;
+      align-items: stretch;
+      padding-top: var(--space-8);
+    }
+
+    .celebrate__top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: var(--space-3);
+    }
+
+    .celebrate__icon {
+      width: var(--space-12);
+      height: var(--space-12);
+      margin-bottom: var(--space-2);
+    }
+
+    .celebrate__title {
+      font-size: var(--text-4xl);
+      letter-spacing: 0.04em;
+    }
+
+    .celebrate__text {
+      color: var(--parchment-soft);
+      font-size: var(--text-lg);
+      max-width: 40ch;
+      margin: 0;
+    }
+
+    /* ---- stats card ---- */
+    .celebrate__stats { margin-top: var(--space-2); }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-6);
+      margin-top: var(--space-3);
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-1);
+      min-width: 84px;
+    }
+    .stat__value { font-size: var(--text-lg); color: var(--parchment); }
+    .stat__label { font-size: var(--text-xs); color: var(--ash); text-align: center; }
+
+    /* ---- actions ---- */
+    .celebrate__actions {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      margin-top: var(--space-2);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ---------- ikon-sprite: ugyanaz a hatszög-rúna és vonalas ikonkészlet, mint a többi oldalon ---------- -->
+  <svg class="visually-hidden-sprite" aria-hidden="true">
+    <defs>
+      <symbol id="icon-rune" viewBox="0 0 48 48">
+        <polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
+        <path d="M24 16 L24 34 M24 22 L16 14 M24 22 L32 14" stroke="currentColor" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-compass" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.6" fill="none" />
+        <path d="M12 6.5 14 12 12 17.5 10 12Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-journal" viewBox="0 0 24 24">
+        <rect x="5" y="4" width="14" height="16" rx="1" stroke="currentColor" stroke-width="1.6" fill="none" />
+        <path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+      </symbol>
+      <symbol id="icon-profile" viewBox="0 0 24 24">
+        <circle cx="12" cy="9" r="3.2" stroke="currentColor" stroke-width="1.6" fill="none" />
+        <path d="M5.5 19.5c1.2-3.4 4-5 6.5-5s5.3 1.6 6.5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="screen">
+
+    <!-- ---------- ÜNNEPLŐ KÖZÉPPONT (nincs vissza-nyíl, ez egy végállapot) ---------- -->
+    <main class="screen__body celebrate">
+
+      <div class="celebrate__top reveal">
+        <svg class="rune-icon rune-icon--pulse celebrate__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
+        <span class="badge badge--success">3. JEL MEGFEJTVE</span>
+        <h1 class="celebrate__title">Megtaláltad a jelet.</h1>
+        <p class="celebrate__text">A rovásjelek a kilencedik lépésnél végre engedtek — pontosan úgy, ahogy Farkas Bálint rejtette el őket kilencven évvel ezelőtt. A fény-árnyék határ egy pillanatra kirajzolódott előtted, aztán visszahúzódott a sötétbe. Négy jel vár még rád, mielőtt a kincs is előkerül.</p>
+      </div>
+
+      <section class="card card--raised celebrate__stats reveal" aria-label="Statisztikád eddig">
+        <span class="card__label">Az út eddig</span>
+        <div class="stats-row">
+          <div class="stat">
+            <span class="stat__value mono">03:12:44</span>
+            <span class="stat__label">Összesített idő</span>
+          </div>
+          <div class="stat">
+            <span class="stat__value mono">3</span>
+            <span class="stat__label">Felhasznált segítség</span>
+          </div>
+          <div class="stat">
+            <span class="stat__value mono">3 / 7</span>
+            <span class="stat__label">Megfejtett jel</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="celebrate__actions reveal">
+        <a class="btn btn--primary btn--block" href="aktiv-vadaszat.html">Folytatom a következő jelre</a>
+        <button type="button" class="btn btn--secondary btn--block" id="share-btn">Megosztom az eredményt</button>
+      </div>
+
+    </main>
+
+    <!-- ---------- TABBAR ---------- -->
+    <nav class="tabbar" aria-label="Fő navigáció">
+      <a class="tabbar__item" href="aktiv-vadaszat.html" aria-current="page">
+        <svg aria-hidden="true"><use href="#icon-compass"></use></svg>
+        Vadászat
+      </a>
+      <button type="button" class="tabbar__item" disabled title="Hamarosan elérhető">
+        <svg aria-hidden="true"><use href="#icon-journal"></use></svg>
+        Napló
+      </button>
+      <button type="button" class="tabbar__item" disabled title="Hamarosan elérhető">
+        <svg aria-hidden="true"><use href="#icon-profile"></use></svg>
+        Profil
+      </button>
+    </nav>
+
+  </div>
+
+  <script>
+  (function () {
+    // ---- reveal-on-scroll (közös minta minden oldalon) ----
+    var targets = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) { targets.forEach(function (t) { t.classList.add('is-visible'); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { entry.target.classList.add('is-visible'); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.12 });
+    targets.forEach(function (t) { io.observe(t); });
+  })();
+
+  (function () {
+    // ---- "Megosztom az eredményt" — demó, nincs valós share API ----
+    var shareBtn = document.getElementById('share-btn');
+    if (!shareBtn) return;
+    shareBtn.addEventListener('click', function () {
+      window.alert('A megosztás egyelőre a sötétben pihen — mondd el szóban annak, akiben megbízol.');
+    });
+  })();
+  </script>
+
+</body>
+</html>

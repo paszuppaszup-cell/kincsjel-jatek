@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3. Jel — Rejtvény | KINCSJEL</title>
+  <meta name="description" content="A harmadik jel rejtvényszövege — fejtsd meg, kérj segítséget, ha elakadsz, és küldd be a választ, amit a helyszínen találtál.">
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="../styles/components.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    /* ---------- page-specific layout: composed only from tokens.css variables ---------- */
+
+    .visually-hidden-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* topbar */
+    .topbar__group { display: flex; align-items: center; gap: var(--space-2); }
+    .topbar__back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--tap-min);
+      height: var(--tap-min);
+      margin-left: calc(var(--space-2) * -1);
+      color: var(--parchment);
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      transition: color var(--dur-base) var(--ease-out);
+    }
+    .topbar__back svg { width: 22px; height: 22px; }
+    .topbar__back:hover { color: var(--signal); }
+
+    /* puzzle card */
+    .puzzle__text {
+      color: var(--parchment-soft);
+      font-size: var(--text-base);
+      margin: 0 0 var(--space-4);
+    }
+    .puzzle__text--meta {
+      color: var(--cipher);
+      font-size: var(--text-sm);
+      margin: 0 0 var(--space-4);
+    }
+    .puzzle__badge-row { margin: 0; }
+
+    /* hint disclosure */
+    .hint-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-3);
+    }
+    .hint {
+      margin: 0;
+      padding: var(--space-4);
+      border: 1px solid var(--cipher-dim);
+      border-radius: var(--radius-md);
+      color: var(--parchment-soft);
+      font-size: var(--text-sm);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .hint:not([hidden]) { animation: hint-in var(--dur-base) var(--ease-out); }
+    }
+    @keyframes hint-in {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* form */
+    .valasz-form { display: flex; flex-direction: column; gap: var(--space-4); }
+
+    /* placeholder tabbar items (no page behind them yet) */
+    .tabbar__item:disabled { opacity: 0.4; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div class="screen">
+
+    <!-- ---------- ikon-sprite: ugyanaz a hatszög-rúna és vonalas ikonkészlet, mint a többi oldalon ---------- -->
+    <svg class="visually-hidden-sprite" aria-hidden="true">
+      <defs>
+        <symbol id="icon-rune" viewBox="0 0 48 48">
+          <polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
+          <path d="M24 16 L24 34 M24 22 L16 14 M24 22 L32 14" stroke="currentColor" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="icon-back" viewBox="0 0 24 24">
+          <path d="M14 5l-7 7 7 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="icon-compass" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.6" fill="none" />
+          <path d="M12 6.5 14 12 12 17.5 10 12Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="icon-journal" viewBox="0 0 24 24">
+          <rect x="5" y="4" width="14" height="16" rx="1" stroke="currentColor" stroke-width="1.6" fill="none" />
+          <path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </symbol>
+        <symbol id="icon-profile" viewBox="0 0 24 24">
+          <circle cx="12" cy="9" r="3.2" stroke="currentColor" stroke-width="1.6" fill="none" />
+          <path d="M5.5 19.5c1.2-3.4 4-5 6.5-5s5.3 1.6 6.5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <!-- ---------- TOPBAR ---------- -->
+    <header class="topbar">
+      <div class="topbar__group">
+        <a class="topbar__back" href="aktiv-vadaszat.html" aria-label="Vissza az aktív vadászathoz">
+          <svg aria-hidden="true" focusable="false"><use href="#icon-back"></use></svg>
+        </a>
+        <span class="topbar__brand">3. JEL</span>
+      </div>
+      <span class="topbar__meta">3 / 7</span>
+    </header>
+
+    <main class="screen__body">
+      <h1 class="visually-hidden">3. jel — rejtvény, segítség és a válasz beküldése</h1>
+
+      <!-- ---------- REJTVÉNY ---------- -->
+      <section class="puzzle card card--raised reveal" aria-labelledby="rejtveny-cim">
+        <span class="card__label" id="rejtveny-cim">A rejtvény szövege</span>
+        <p class="puzzle__text">Állj oda, ahol a nappal utoljára éri a régi kőlépcsőt — onnan indul a számolás. Keresd meg a harmadik fát balra, ott, ahol a kéreg mélyen bevágva őrzi Farkas Bálint jelét. Onnantól számolj kilenc lépést, sem többet, sem kevesebbet, mielőtt a fény teljesen kihuny. A kilencedik lépésnél, egy lapos kő élén, három rovásjel vár rád.</p>
+        <p class="puzzle__text">Dekódold őket a régi ábécé szerint. A válasz, amit keresel, nem szám és nem is betű — egy szó, amit egyszer kimondott valaki, aki még ismerte az órásmestert.</p>
+        <p class="puzzle__text--meta mono">A fény és árnyék határa ma 20:14-kor éri el a lépcsőt — utána a jel elalszik reggelig.</p>
+        <p class="puzzle__badge-row"><span class="badge badge--cipher">Belváros · kőlépcső · alkonyat után</span></p>
+      </section>
+
+      <!-- ---------- SEGÍTSÉG (progressive disclosure) ---------- -->
+      <div class="hint-block">
+        <button type="button" class="btn btn--ghost" id="hint-toggle" aria-expanded="false" aria-controls="hint-text">
+          Kérek egy segítséget
+        </button>
+        <p class="hint" id="hint-text" hidden>Az órásmester jobbkezes volt — háttal állva a lépcsőnek, a harmadik fát onnan könnyű kiszúrni, amint a holdfény megérinti a törzsét.</p>
+      </div>
+
+      <!-- ---------- VÁLASZ BEKÜLDÉSE ---------- -->
+      <form class="valasz-form" id="valasz-form" novalidate>
+        <div class="field" id="valasz-field">
+          <label class="field__label" for="valasz">A válaszod</label>
+          <input class="field__input" type="text" id="valasz" name="valasz" autocomplete="off" placeholder="Írd be, amit a köveken találtál…" aria-describedby="valasz-helper">
+          <p class="field__helper" id="valasz-helper" role="status" aria-live="polite" hidden></p>
+        </div>
+        <button type="submit" class="btn btn--primary btn--block" id="valasz-submit">Beküldöm</button>
+      </form>
+    </main>
+
+    <!-- ---------- TABBAR ---------- -->
+    <nav class="tabbar" aria-label="Fő navigáció">
+      <a class="tabbar__item" href="aktiv-vadaszat.html" aria-current="page">
+        <svg aria-hidden="true"><use href="#icon-compass"></use></svg>
+        Vadászat
+      </a>
+      <button type="button" class="tabbar__item" disabled title="Hamarosan elérhető">
+        <svg aria-hidden="true"><use href="#icon-journal"></use></svg>
+        Napló
+      </button>
+      <button type="button" class="tabbar__item" disabled title="Hamarosan elérhető">
+        <svg aria-hidden="true"><use href="#icon-profile"></use></svg>
+        Profil
+      </button>
+    </nav>
+
+  </div>
+
+  <script>
+  (function () {
+    // ---- reveal-on-scroll (közös minta minden oldalon) ----
+    var targets = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) { targets.forEach(function (t) { t.classList.add('is-visible'); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { entry.target.classList.add('is-visible'); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.12 });
+    targets.forEach(function (t) { io.observe(t); });
+  })();
+
+  (function () {
+    // ---- "Kérek egy segítséget" — progressive disclosure ----
+    var toggle = document.getElementById('hint-toggle');
+    var hint = document.getElementById('hint-text');
+    if (!toggle || !hint) return;
+
+    toggle.addEventListener('click', function () {
+      var isOpen = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!isOpen));
+      hint.hidden = isOpen;
+      toggle.textContent = isOpen ? 'Kérek egy segítséget' : 'Elrejtem a segítséget';
+    });
+  })();
+
+  (function () {
+    // ---- válasz beküldése — kliensoldali validáció, nincs backend ----
+    var form = document.getElementById('valasz-form');
+    var field = document.getElementById('valasz-field');
+    var input = document.getElementById('valasz');
+    var helper = document.getElementById('valasz-helper');
+    var submitBtn = document.getElementById('valasz-submit');
+    if (!form || !field || !input || !helper || !submitBtn) return;
+
+    input.addEventListener('input', function () {
+      if (field.classList.contains('field--error') && input.value.trim()) {
+        field.classList.remove('field--error');
+        helper.hidden = true;
+        input.removeAttribute('aria-invalid');
+      }
+    });
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var value = input.value.trim();
+
+      if (!value) {
+        field.classList.remove('field--success');
+        field.classList.add('field--error');
+        helper.textContent = 'Írd be a választ, mielőtt beküldöd.';
+        helper.hidden = false;
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+        return;
+      }
+
+      field.classList.remove('field--error');
+      field.classList.add('field--success');
+      input.removeAttribute('aria-invalid');
+      helper.textContent = 'Helyes. A jel felfénylik — irány a következő állomás.';
+      helper.hidden = false;
+      input.setAttribute('readonly', 'true');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Küldés…';
+
+      window.setTimeout(function () {
+        window.location.href = 'megtalaltad.html';
+      }, 900);
+    });
+  })();
+  </script>
+</body>
+</html>

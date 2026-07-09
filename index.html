@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KINCSJEL — Éjjeli Jel | Kültéri kincskereső játék</title>
+  <meta name="description" content="Egy régi legenda. Egy elrejtett kincs. KINCSJEL — kültéri kincskereső játék, ahol a jelek csak szürkületkor mutatják meg magukat.">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    /* ---------- page-specific layout: composed only from tokens.css variables ---------- */
+
+    .visually-hidden-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+    .skip-link {
+      position: absolute;
+      left: var(--space-4);
+      top: var(--space-4);
+      transform: translateY(-160%);
+      background: var(--signal);
+      color: var(--void-deep);
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: var(--text-sm);
+      z-index: 200;
+      transition: transform var(--dur-base) var(--ease-out);
+    }
+    .skip-link:focus-visible { transform: translateY(0); }
+
+    /* header */
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      padding-top: var(--space-5);
+      padding-bottom: var(--space-5);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-family: var(--font-display);
+      font-size: var(--text-lg);
+      letter-spacing: 0.03em;
+      color: var(--parchment);
+      text-decoration: none;
+    }
+    .site-header__links {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    /* generic section rhythm */
+    .section { padding: var(--space-10) 0; }
+    .section__title { font-size: var(--text-3xl); margin-bottom: var(--space-2); }
+    .section__lead {
+      color: var(--parchment-soft);
+      font-size: var(--text-lg);
+      max-width: 62ch;
+      margin: 0 0 var(--space-6);
+    }
+
+    /* hero */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: var(--space-5);
+      padding-top: var(--space-8);
+      padding-bottom: var(--space-10);
+    }
+    .hero__icon { width: var(--space-12); height: var(--space-12); }
+    .hero__title { font-size: var(--text-4xl); letter-spacing: 0.04em; }
+    .hero__tagline {
+      font-size: var(--text-lg);
+      color: var(--parchment-soft);
+      max-width: 48ch;
+      margin: 0;
+    }
+    .hero__cta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-3);
+      max-width: 320px;
+      width: 100%;
+      margin-top: var(--space-2);
+    }
+    .hero__note {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--ash);
+      letter-spacing: 0.03em;
+      margin: 0;
+    }
+
+    /* steps */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: var(--space-5);
+    }
+    .step__title { font-size: var(--text-lg); margin: var(--space-2) 0 var(--space-2); }
+    .step__text { color: var(--parchment-soft); font-size: var(--text-sm); margin: 0; }
+
+    /* legend */
+    .legend { max-width: 68ch; margin: 0 auto; }
+    .legend__text { font-size: var(--text-lg); color: var(--parchment-soft); margin: 0; }
+    .legend__mark {
+      display: block;
+      margin-top: var(--space-4);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cipher);
+    }
+
+    /* showcase */
+    .showcase {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: var(--space-6);
+    }
+    .showcase__item { flex: 1 1 240px; max-width: 280px; margin: 0; }
+    .showcase__item figcaption {
+      margin-top: var(--space-3);
+      font-size: var(--text-sm);
+      color: var(--ash);
+      text-align: center;
+    }
+    .mockup-body {
+      flex: 1;
+      padding: var(--space-2) var(--space-4) var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+    .mockup-topbar-left { display: flex; align-items: center; gap: var(--space-2); }
+    .mockup-icon { width: 18px; height: 18px; color: var(--parchment); flex: none; }
+    .mockup-tabbar-icon { width: 20px; height: 20px; }
+    .mockup-input {
+      min-height: var(--tap-min);
+      padding: 0.75rem 1rem;
+      background: var(--void-deep);
+      border: 1px solid var(--signal-dim);
+      border-radius: var(--radius-sm);
+      color: var(--ash-dim);
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+    }
+    .mockup-celebrate {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: var(--space-3);
+      padding: var(--space-6) var(--space-4);
+    }
+    .mockup-celebrate .rune-icon { width: var(--space-8); height: var(--space-8); }
+    .mockup-celebrate .topbar__brand { font-size: var(--text-xl); }
+    .mockup-celebrate p { color: var(--parchment-soft); font-size: var(--text-sm); margin: 0; }
+    .mockup-stats {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--cipher);
+      margin-top: var(--space-2);
+    }
+    .mockup-actions { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; margin-top: var(--space-2); }
+    .mockup-badge-row { margin: var(--space-3) 0 0; }
+    .mockup-cta-row { margin: var(--space-4) 0 0; }
+
+    /* closing */
+    .closing { text-align: center; }
+    .closing__cta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-4);
+    }
+    .closing__lead { margin-left: auto; margin-right: auto; }
+
+    /* footer */
+    .site-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-6) 0 var(--space-8);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--ash);
+      font-size: var(--text-sm);
+    }
+    .footer__link {
+      color: var(--ash);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      transition: color var(--dur-base) var(--ease-out);
+    }
+    .footer__link:hover { color: var(--cipher); }
+  </style>
+</head>
+<body>
+
+  <a class="skip-link" href="#main">Ugrás a tartalomra</a>
+
+  <!-- ---------- ikon-sprite: egyetlen hatszög-rúna és néhány vonalas ikon, újrafelhasználva ---------- -->
+  <svg class="visually-hidden-sprite" aria-hidden="true">
+    <defs>
+      <symbol id="icon-rune" viewBox="0 0 48 48">
+        <polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
+        <path d="M24 16 L24 34 M24 22 L16 14 M24 22 L32 14" stroke="currentColor" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-back" viewBox="0 0 24 24">
+        <path d="M14 5l-7 7 7 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-compass" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.6" fill="none" />
+        <path d="M12 6.5 14 12 12 17.5 10 12Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-journal" viewBox="0 0 24 24">
+        <rect x="5" y="4" width="14" height="16" rx="1" stroke="currentColor" stroke-width="1.6" fill="none" />
+        <path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+      </symbol>
+      <symbol id="icon-profile" viewBox="0 0 24 24">
+        <circle cx="12" cy="9" r="3.2" stroke="currentColor" stroke-width="1.6" fill="none" />
+        <path d="M5.5 19.5c1.2-3.4 4-5 6.5-5s5.3 1.6 6.5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header container">
+    <a class="brand" href="index.html">
+      <svg class="rune-icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
+      KINCSJEL
+    </a>
+    <nav class="site-header__links" aria-label="Fő navigáció">
+      <a class="btn btn--ghost" href="rendszer.html">Dizájnrendszer</a>
+      <a class="btn btn--primary" href="app/aktiv-vadaszat.html">Kezdem a vadászatot</a>
+    </nav>
+  </header>
+
+  <main id="main">
+
+    <!-- ---------- HERO ---------- -->
+    <section class="hero container reveal">
+      <svg class="rune-icon rune-icon--pulse hero__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
+      <span class="badge badge--cipher">ÉJJELI JEL</span>
+      <h1 class="hero__title">KINCSJEL</h1>
+      <p class="hero__tagline">Egy régi legenda. Egy elrejtett kincs. Csak azoknak mutatja magát, akik tudják, hogy nézzenek.</p>
+      <div class="hero__cta">
+        <a class="btn btn--primary btn--block" href="app/aktiv-vadaszat.html">Kezdem a vadászatot</a>
+        <p class="hero__note">DEMÓ · NINCS REGISZTRÁCIÓ, NINCS LETÖLTÉS</p>
+      </div>
+    </section>
+
+    <!-- ---------- HOGYAN MŰKÖDIK ---------- -->
+    <section class="section container reveal" aria-labelledby="hogyan-cim">
+      <h2 class="section__title" id="hogyan-cim">Hogyan működik</h2>
+      <p class="section__lead">Négy lépés, ugyanabban a sorrendben, mint egy valódi kincskeresésnél — nincs átugorható rész.</p>
+      <div class="steps">
+        <article class="step card">
+          <span class="card__label">01</span>
+          <h3 class="step__title">Megszerzed a térképet</h3>
+          <p class="step__text">Az első lapon hiányzik valami — csak a fény-árnyék határán olvasható ki teljesen.</p>
+        </article>
+        <article class="step card">
+          <span class="card__label">02</span>
+          <h3 class="step__title">Megfejted a rejtvényeket</h3>
+          <p class="step__text">Rovásjelek, koordináták, félbehagyott mondatok. Minden megoldás egy lépés közelebb visz.</p>
+        </article>
+        <article class="step card">
+          <span class="card__label">03</span>
+          <h3 class="step__title">Követed a titkos jeleket</h3>
+          <p class="step__text">A jelek csak szürkületkor izzanak fel. Kövesd őket, mielőtt kialszanak a sötétben.</p>
+        </article>
+        <article class="step card">
+          <span class="card__label">04</span>
+          <h3 class="step__title">Megtalálod a kincset</h3>
+          <p class="step__text">A hetedik jel után nincs több rejtvény — csak a hely, ahová végig kellett menned.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ---------- A LEGENDA ---------- -->
+    <section class="section container reveal" aria-labelledby="legenda-cim">
+      <h2 class="section__title" id="legenda-cim">A legenda</h2>
+      <div class="legend card card--raised">
+        <p class="legend__text">A helyiek ritkán beszélnek róla, de mindenki ismeri a nevét: Farkas Bálint, az órásmester, aki egy őszi éjszakán eltűnt a városból, és magával vitte mindazt, amit egy élet alatt összegyűjtött. Nem temették el, nem adta oda senkinek — elrejtette, és jeleket hagyott maga után: rovásba vésett számokat a templom lépcsőjén, egy térképet, amely hazudik, ha nappal nézed. Azóta mondják: a jelek csak alkonyatkor izzanak fel, akkor, amikor a fény és az árnyék pontosan egyensúlyban áll. Kilencven éve senki nem jutott végig mind a hét jelen.</p>
+        <span class="legend__mark">— helyi szájhagyomány, lejegyezve</span>
+      </div>
+    </section>
+
+    <!-- ---------- KÉPERNYŐ-BEMUTATÓ ---------- -->
+    <section class="section container reveal" aria-labelledby="bemutato-cim">
+      <h2 class="section__title" id="bemutato-cim">Egy pillantás a játékra</h2>
+      <p class="section__lead">Így néz ki a nyomozás közben — a valódi felület kivonata, nem illusztráció.</p>
+      <div class="showcase">
+
+        <figure class="showcase__item">
+          <div class="device" aria-hidden="true">
+            <div class="device__screen">
+              <div class="screen">
+                <div class="topbar">
+                  <span class="topbar__brand">KINCSJEL</span>
+                  <span class="topbar__meta">3 / 7 JEL</span>
+                </div>
+                <div class="mockup-body">
+                  <div class="card">
+                    <span class="card__label">3. jel</span>
+                    <p class="step__text">A fény és árnyék határa mutatja az utat. Kövesd, amíg tart.</p>
+                    <p class="mockup-badge-row"><span class="badge badge--cipher">Belváros · alkonyat után</span></p>
+                    <p class="mockup-cta-row"><span class="btn btn--primary btn--block">Folytatom a nyomozást</span></p>
+                  </div>
+                </div>
+                <div class="tabbar">
+                  <span class="tabbar__item" aria-current="page"><svg class="mockup-tabbar-icon"><use href="#icon-compass"></use></svg>Vadászat</span>
+                  <span class="tabbar__item"><svg class="mockup-tabbar-icon"><use href="#icon-journal"></use></svg>Napló</span>
+                  <span class="tabbar__item"><svg class="mockup-tabbar-icon"><use href="#icon-profile"></use></svg>Profil</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption>Aktív vadászat — az aktuális jel és a folytatás gombja.</figcaption>
+        </figure>
+
+        <figure class="showcase__item">
+          <div class="device" aria-hidden="true">
+            <div class="device__screen">
+              <div class="screen">
+                <div class="topbar">
+                  <span class="mockup-topbar-left">
+                    <svg class="mockup-icon"><use href="#icon-back"></use></svg>
+                    <span class="topbar__brand">3. JEL</span>
+                  </span>
+                </div>
+                <div class="mockup-body">
+                  <div class="card card--raised">
+                    <p class="step__text">„Ahol a fény utoljára éri a kőlépcsőt, ott kezdődik a számolás. Balra a harmadik fa, jobbra a kilencedik lépés.”</p>
+                  </div>
+                  <span class="btn btn--ghost">Kérek egy segítséget</span>
+                  <div class="field">
+                    <span class="field__label">A válaszod</span>
+                    <div class="mockup-input">Írd be a választ…</div>
+                  </div>
+                  <span class="btn btn--primary btn--block">Beküldöm</span>
+                </div>
+                <div class="tabbar">
+                  <span class="tabbar__item" aria-current="page"><svg class="mockup-tabbar-icon"><use href="#icon-compass"></use></svg>Vadászat</span>
+                  <span class="tabbar__item"><svg class="mockup-tabbar-icon"><use href="#icon-journal"></use></svg>Napló</span>
+                  <span class="tabbar__item"><svg class="mockup-tabbar-icon"><use href="#icon-profile"></use></svg>Profil</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption>Rejtvény — a teljes szöveg, segítség és a válaszmező.</figcaption>
+        </figure>
+
+        <figure class="showcase__item">
+          <div class="device" aria-hidden="true">
+            <div class="device__screen">
+              <div class="screen">
+                <div class="mockup-celebrate">
+                  <svg class="rune-icon rune-icon--pulse"><use href="#icon-rune"></use></svg>
+                  <span class="topbar__brand">Megtaláltad a jelet.</span>
+                  <p>A fény és az árnyék most egyensúlyban áll — egy lépéssel közelebb vagy a kincshez.</p>
+                  <div class="mockup-stats">
+                    <span>07:42</span>
+                    <span>1 SEGÍTSÉG</span>
+                    <span>3 / 7</span>
+                  </div>
+                  <div class="mockup-actions">
+                    <span class="btn btn--primary btn--block">Folytatom a következő jelre</span>
+                    <span class="btn btn--secondary btn--block">Megosztom az eredményt</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption>Megtaláltad! — az ünneplő végállapot egy jel megfejtése után.</figcaption>
+        </figure>
+
+      </div>
+    </section>
+
+    <!-- ---------- ZÁRÓ CTA ---------- -->
+    <section class="section container closing reveal" aria-labelledby="zaro-cim">
+      <div class="closing__cta">
+        <h2 class="section__title" id="zaro-cim">A jel már izzik. Csak nem tudod még, hol.</h2>
+        <p class="section__lead closing__lead">Indulj el ma este — a fény-árnyék határ nem vár sokáig.</p>
+        <a class="btn btn--primary" href="app/aktiv-vadaszat.html">Kezdem a vadászatot</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer container">
+    <span>KINCSJEL — Éjjeli Jel</span>
+    <a class="footer__link" href="rendszer.html">Dizájnrendszer</a>
+  </footer>
+
+  <script>
+  (function () {
+    var targets = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) { targets.forEach(function(t){t.classList.add('is-visible');}); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { entry.target.classList.add('is-visible'); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.12 });
+    targets.forEach(function (t) { io.observe(t); });
+  })();
+  </script>
+
+</body>
+</html>

@@ -81,6 +81,9 @@
 
   /* ---- touch ---- */
   --tap-min: 44px;
+
+  /* ---- layout constants ---- */
+  --tabbar-h: 76px;
 }
 
 * { box-sizing: border-box; }

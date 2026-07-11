@@ -247,8 +247,12 @@ export async function signIn(email, password) {
   if (error) throw error;
   return data;
 }
-export async function signUp(email, password) {
-  const { data, error } = await supabase.auth.signUp({ email, password });
+export async function signUp(email, password, displayName) {
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: displayName ? { data: { display_name: displayName } } : undefined,
+  });
   if (error) throw error;
   return data;
 }
@@ -263,6 +267,52 @@ export async function isAdmin() {
   const { data, error } = await supabase.rpc('is_admin');
   if (error) return false;
   return data === true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Activity tracking (signed-in players only)                          */
+/* ------------------------------------------------------------------ */
+
+// Records one timestamped in-app event for the current user. No-op for
+// anonymous visitors, and never throws — activity logging must not break play.
+export async function logEvent(type, opts = {}) {
+  try {
+    const { data } = await supabase.auth.getUser();
+    const user = data?.user;
+    if (!user) return;
+    await supabase.from('activity_events').insert({
+      user_id: user.id,
+      type,
+      hunt_slug: opts.huntSlug ?? null,
+      clue_pos: opts.cluePos ?? null,
+      detail: opts.detail ?? null,
+      meta: opts.meta ?? null,
+    });
+  } catch (err) {
+    console.warn('logEvent failed', err);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Admin: registered users + their activity                            */
+/* ------------------------------------------------------------------ */
+
+// One row per registered user with activity stats (admin only via RPC).
+export async function adminListUsers() {
+  const { data, error } = await supabase.rpc('admin_list_users');
+  if (error) throw error;
+  return data || [];
+}
+
+// A single user's timestamped activity, newest first (admin-gated by RLS).
+export async function adminUserActivity(userId) {
+  const { data, error } = await supabase
+    .from('activity_events')
+    .select('id,type,hunt_slug,clue_pos,detail,created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
 }
 
 /* ------------------------------------------------------------------ */

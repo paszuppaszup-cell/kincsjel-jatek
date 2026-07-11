@@ -165,7 +165,7 @@
 
   <script type="module">
     import { getPublishedHunt, getPublicClues, checkAnswer, markSolved,
-             setCurrent, markDone, addHint, ensureStarted, esc, applyThemeStyle } from '../js/kincsjel.js';
+             setCurrent, markDone, addHint, ensureStarted, esc, applyThemeStyle, logEvent } from '../js/kincsjel.js';
     import { renderBlockStream } from '../js/card-render.js';
 
     const $ = (id) => document.getElementById(id);
@@ -263,6 +263,7 @@
       }
 
       renderBlocks(currentClue.blocks);
+      logEvent('clue_open', { huntSlug: slug, cluePos: pos, detail: currentClue.label || (pos + '. jel') });
 
       const hasButtons = Array.isArray(currentClue.buttons) && currentClue.buttons.length > 0;
       if (currentClue.has_answer) {
@@ -294,7 +295,7 @@
       t.setAttribute('aria-expanded', String(!open));
       hint.hidden = open;
       t.textContent = open ? 'Kérek egy segítséget' : 'Elrejtem a segítséget';
-      if (!open) addHint(slug);
+      if (!open) { addHint(slug); logEvent('hint_used', { huntSlug: slug, cluePos: pos }); }
     });
 
     input.addEventListener('input', () => {
@@ -319,6 +320,7 @@
       catch (err) { console.error(err); }
 
       if (!ok) {
+        logEvent('answer_wrong', { huntSlug: slug, cluePos: pos, detail: value });
         field.classList.remove('field--success'); field.classList.add('field--error');
         helper.textContent = 'Ez nem a jel szava. Nézd meg újra a nyomot — vagy kérj segítséget.';
         helper.hidden = false; input.setAttribute('aria-invalid', 'true');
@@ -326,6 +328,7 @@
         return;
       }
 
+      logEvent('clue_solved', { huntSlug: slug, cluePos: pos });
       field.classList.remove('field--error'); field.classList.add('field--success');
       input.removeAttribute('aria-invalid');
       helper.textContent = 'Helyes. A jel felfénylik — irány a következő állomás.';

@@ -194,6 +194,49 @@
     .theme-editor__preview { display: flex; flex-direction: column; gap: var(--space-2); }
     .theme-preview-mini.screen { min-height: 0; border-radius: var(--radius-md); padding: var(--space-4); border: 1px solid var(--signal-dim); }
     .theme-row__edit { white-space: nowrap; }
+
+    /* ---- tabs (Pályák / Felhasználók) ---- */
+    .admin-tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-5); border-bottom: 1px solid var(--signal-dim); }
+    .admin-tab {
+      min-height: var(--tap-min); padding: var(--space-3) var(--space-5);
+      background: transparent; border: none; border-bottom: 2px solid transparent;
+      color: var(--ash); font-family: var(--font-body); font-weight: 600; font-size: var(--text-sm);
+      cursor: pointer; margin-bottom: -1px;
+    }
+    .admin-tab.is-active { color: var(--signal); border-color: var(--signal); }
+
+    /* ---- users panel ---- */
+    .users-layout { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: var(--space-6); align-items: start; }
+    @media (max-width: 860px) { .users-layout { grid-template-columns: 1fr; } }
+
+    .users-list { display: flex; flex-direction: column; gap: var(--space-2); }
+    .user-row {
+      display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; cursor: pointer;
+      padding: var(--space-3) var(--space-4); background: var(--void-raised);
+      border: 1px solid rgba(255,255,255,0.06); border-radius: var(--radius-md);
+      color: inherit; font-family: inherit;
+    }
+    .user-row:hover { border-color: var(--signal-dim); }
+    .user-row.is-active { border-color: var(--signal); }
+    .user-row__name { font-weight: 600; font-size: var(--text-sm); }
+    .user-row__meta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); }
+
+    .user-detail__head { margin-bottom: var(--space-4); }
+    .user-detail__name { font-size: var(--text-lg); margin: 0; }
+    .user-detail__meta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); margin: var(--space-1) 0 0; }
+
+    .activity-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+    .activity-item {
+      display: flex; align-items: baseline; gap: var(--space-3);
+      padding: var(--space-3) var(--space-4); border-left: 2px solid var(--signal-dim);
+      background: var(--signal-faint); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+    .activity-item__time { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); white-space: nowrap; flex: none; min-width: 116px; }
+    .activity-item__label { font-size: var(--text-sm); color: var(--parchment); }
+    .activity-item__detail { color: var(--cipher); }
+    .activity-item--register { border-color: var(--success); }
+    .activity-item--hunt_complete { border-color: var(--success); }
+    .activity-item--answer_wrong { border-color: var(--danger); }
   </style>
 </head>
 <body>
@@ -261,6 +304,11 @@
     </div>
 
     <p class="empty-hint" id="notAdmin" hidden>Ez a fiók nincs adminként regisztrálva, ezért nem tudsz pályát szerkeszteni. Lépj ki, és jelentkezz be az admin fiókkal.</p>
+
+    <div class="admin-tabs" id="adminTabs" hidden>
+      <button type="button" class="admin-tab is-active" id="tabHunts">Pályák</button>
+      <button type="button" class="admin-tab" id="tabUsers">Felhasználók</button>
+    </div>
 
     <div class="admin-grid" id="adminGrid">
       <!-- hunt list -->
@@ -389,6 +437,26 @@
         <p class="preview-status" id="previewStatus"></p>
       </section>
     </div>
+
+    <!-- ================= USERS PANEL ================= -->
+    <div class="users-layout" id="usersPanel" hidden>
+      <section aria-labelledby="usersTitle">
+        <h2 class="panel-title" id="usersTitle">Regisztrált felhasználók</h2>
+        <div class="users-list" id="usersList"><p class="empty-hint">Betöltés…</p></div>
+      </section>
+
+      <section aria-labelledby="userDetailTitle">
+        <h2 class="panel-title" id="userDetailTitle">Tevékenység</h2>
+        <p class="empty-hint" id="userDetailEmpty">Válassz egy felhasználót a listából a tevékenysége megtekintéséhez.</p>
+        <div id="userDetail" hidden>
+          <div class="user-detail__head">
+            <p class="user-detail__name" id="userDetailName"></p>
+            <p class="user-detail__meta" id="userDetailMeta"></p>
+          </div>
+          <ol class="activity-feed" id="activityFeed"></ol>
+        </div>
+      </section>
+    </div>
   </main>
 
   <!-- ---------- tematikák és design rendszerek ---------- -->
@@ -474,7 +542,8 @@
   <script type="module">
     import { supabase, signIn, signUp, signOut, currentUser, isAdmin, esc, uploadCardMedia,
              THEME_STYLES, THEME_CORNERS, THEME_FONTS, applyThemeStyle,
-             listThemesAdmin, saveTheme, deleteTheme }
+             listThemesAdmin, saveTheme, deleteTheme,
+             adminListUsers, adminUserActivity }
       from './js/kincsjel.js';
     import { renderBlockStream } from './js/card-render.js';
 
@@ -536,13 +605,28 @@
       const admin = await isAdmin();
       if (!admin) {
         $('notAdmin').hidden = false;
+        $('adminTabs').hidden = true;
         $('adminGrid').hidden = true;
+        $('usersPanel').hidden = true;
         return;
       }
       $('notAdmin').hidden = true;
-      $('adminGrid').hidden = false;
+      $('adminTabs').hidden = false;
+      selectAdminTab('hunts');
       await initAdmin();
     }
+
+    /* ---------------- top-level tabs (Pályák / Felhasználók) ---------------- */
+    function selectAdminTab(which) {
+      const isHunts = which === 'hunts';
+      $('tabHunts').classList.toggle('is-active', isHunts);
+      $('tabUsers').classList.toggle('is-active', !isHunts);
+      $('adminGrid').hidden = !isHunts;
+      $('usersPanel').hidden = isHunts;
+      if (!isHunts) loadUsers();
+    }
+    $('tabHunts').addEventListener('click', () => selectAdminTab('hunts'));
+    $('tabUsers').addEventListener('click', () => selectAdminTab('users'));
 
     /* ---------------- admin data ---------------- */
     let themes = [];
@@ -812,6 +896,81 @@
     $('manageThemesBtn').addEventListener('click', openThemeManager);
     $('closeThemeManagerBtn').addEventListener('click', closeThemeManager);
     $('themeScrim').addEventListener('click', (e) => { if (e.target === $('themeScrim')) closeThemeManager(); });
+
+    /* ---------------- users tab (regisztrált felhasználók + tevékenység) ---------------- */
+    let users = [];
+    let activeUserId = null;
+
+    const EVENT_LABELS = {
+      register: 'Regisztrált',
+      hunt_open: 'Megnyitott egy pályát',
+      clue_open: 'Megnézett egy nyomot',
+      hint_used: 'Segítséget kért',
+      clue_solved: 'Megoldott egy nyomot',
+      answer_wrong: 'Hibás választ adott',
+      hunt_complete: 'Teljesített egy pályát',
+    };
+
+    function fmtDateTime(iso) {
+      if (!iso) return '—';
+      try { return new Date(iso).toLocaleString('hu-HU', { year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+      catch { return iso; }
+    }
+
+    async function loadUsers() {
+      $('usersList').innerHTML = '<p class="empty-hint">Betöltés…</p>';
+      try {
+        users = await adminListUsers();
+      } catch (err) {
+        $('usersList').innerHTML = `<p class="empty-hint">Hiba a felhasználók betöltésekor: ${esc(err.message)}</p>`;
+        return;
+      }
+      renderUsersList();
+    }
+
+    function renderUsersList() {
+      const el = $('usersList');
+      if (!users.length) { el.innerHTML = '<p class="empty-hint">Még senki sem regisztrált.</p>'; return; }
+      el.innerHTML = users.map((u) => `
+        <button type="button" class="user-row ${u.user_id === activeUserId ? 'is-active' : ''}" data-id="${esc(u.user_id)}">
+          <span class="user-row__name">${esc(u.display_name || u.email || 'Névtelen')}</span>
+          <span class="user-row__meta">${esc(u.email || '')}</span>
+          <span class="user-row__meta">Regisztrált: ${fmtDateTime(u.created_at)} · ${u.event_count} esemény${u.last_active ? ' · utoljára ' + fmtDateTime(u.last_active) : ''}</span>
+        </button>`).join('');
+      el.querySelectorAll('.user-row').forEach((b) =>
+        b.addEventListener('click', () => openUserActivity(b.dataset.id)));
+    }
+
+    async function openUserActivity(userId) {
+      activeUserId = userId;
+      renderUsersList();
+      const user = users.find((u) => u.user_id === userId);
+      $('userDetailEmpty').hidden = true;
+      $('userDetail').hidden = false;
+      $('userDetailName').textContent = user?.display_name || user?.email || 'Felhasználó';
+      $('userDetailMeta').textContent = (user?.email || '') + (user ? ' · regisztrált: ' + fmtDateTime(user.created_at) : '');
+      $('activityFeed').innerHTML = '<li class="empty-hint">Betöltés…</li>';
+      let events = [];
+      try {
+        events = await adminUserActivity(userId);
+      } catch (err) {
+        $('activityFeed').innerHTML = `<li class="empty-hint">Hiba: ${esc(err.message)}</li>`;
+        return;
+      }
+      if (!events.length) { $('activityFeed').innerHTML = '<li class="empty-hint">Ehhez a felhasználóhoz még nincs rögzített tevékenység.</li>'; return; }
+      $('activityFeed').innerHTML = events.map((e) => {
+        const label = EVENT_LABELS[e.type] || e.type;
+        const bits = [];
+        if (e.hunt_slug) bits.push(esc(e.hunt_slug));
+        if (e.clue_pos != null) bits.push(esc(e.clue_pos) + '. nyom');
+        if (e.detail) bits.push(esc(e.detail));
+        const detail = bits.length ? ` <span class="activity-item__detail">— ${bits.join(' · ')}</span>` : '';
+        return `<li class="activity-item activity-item--${esc(e.type)}">
+          <span class="activity-item__time">${fmtDateTime(e.created_at)}</span>
+          <span class="activity-item__label">${esc(label)}${detail}</span>
+        </li>`;
+      }).join('');
+    }
 
     function note(text, kind) {
       const el = $('huntNote');

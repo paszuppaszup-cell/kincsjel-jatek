@@ -108,13 +108,21 @@ create table if not exists admin_emails (
   email text primary key
 );
 
--- On sign-up, grant admin only if the e-mail is on the allowlist.
+-- On sign-up: create a profile + a 'register' activity event for everyone,
+-- and grant admin only if the e-mail is on the allowlist.
 create or replace function handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
+  insert into profiles (user_id, email, display_name)
+    values (new.id, new.email, nullif(new.raw_user_meta_data->>'display_name', ''))
+    on conflict (user_id) do nothing;
+
   if exists (select 1 from admin_emails where lower(email) = lower(new.email)) then
     insert into admin_users (user_id) values (new.id) on conflict do nothing;
   end if;
+
+  insert into activity_events (user_id, type, detail)
+    values (new.id, 'register', new.email);
   return new;
 end;
 $$;
@@ -123,6 +131,46 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function handle_new_user();
+
+-- ---------------------------------------------------------------------------
+-- Player profiles + timestamped activity log
+-- ---------------------------------------------------------------------------
+
+create table if not exists profiles (
+  user_id      uuid primary key references auth.users(id) on delete cascade,
+  email        text,
+  display_name text,
+  created_at   timestamptz not null default now()
+);
+
+-- Append-only log of what a signed-in player does, so the admin can review a
+-- user's timestamped in-app activity. Anonymous play is not tracked.
+create table if not exists activity_events (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  type        text not null,   -- register | hunt_open | clue_open | hint_used | clue_solved | answer_wrong | hunt_complete
+  hunt_slug   text,
+  clue_pos    int,
+  detail      text,
+  meta        jsonb,
+  created_at  timestamptz not null default now()
+);
+create index if not exists activity_user_time_idx on activity_events (user_id, created_at desc);
+
+-- Admin overview: one row per registered user with activity stats. Gated by
+-- is_admin() inside the function so non-admins get an empty set.
+create or replace function admin_list_users()
+returns table (user_id uuid, email text, display_name text,
+               created_at timestamptz, event_count bigint, last_active timestamptz)
+language sql stable security definer set search_path = public as $$
+  select p.user_id, p.email, p.display_name, p.created_at,
+         count(a.id) as event_count, max(a.created_at) as last_active
+  from profiles p
+  left join activity_events a on a.user_id = p.user_id
+  where is_admin()
+  group by p.user_id, p.email, p.display_name, p.created_at
+  order by p.created_at desc;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Answer checking — server-side, never reveals the answer
@@ -162,7 +210,22 @@ alter table hunts        enable row level security;
 alter table clues        enable row level security;
 alter table admin_users  enable row level security;
 alter table admin_emails enable row level security;
+alter table profiles        enable row level security;
+alter table activity_events enable row level security;
 -- admin_emails: no policies, no grants → only SECURITY DEFINER trigger reads it
+
+-- profiles / activity_events: a user sees only their own; admins see everyone.
+drop policy if exists profiles_read on profiles;
+create policy profiles_read on profiles for select
+  using (user_id = auth.uid() or is_admin());
+
+drop policy if exists activity_insert_own on activity_events;
+create policy activity_insert_own on activity_events for insert
+  with check (user_id = auth.uid());
+
+drop policy if exists activity_read on activity_events;
+create policy activity_read on activity_events for select
+  using (user_id = auth.uid() or is_admin());
 
 -- themes: everyone reads, only admins write
 drop policy if exists themes_read on themes;
@@ -203,6 +266,8 @@ grant insert, update, delete on themes to authenticated;
 grant insert, update, delete on hunts  to authenticated;
 grant insert, update, delete on clues  to authenticated;
 grant select on admin_users to authenticated;
+grant select on profiles to authenticated;
+grant select, insert on activity_events to authenticated;
 
 -- defense in depth: players never touch the base clues table (which holds the
 -- answer) — they read public_clues and guess via check_answer()
@@ -210,6 +275,7 @@ revoke all on table clues from anon;
 
 grant execute on function is_admin()               to anon, authenticated;
 grant execute on function check_answer(uuid, text) to anon, authenticated;
+grant execute on function admin_list_users()       to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Storage: hunt media (images / video / audio used inside card blocks)

@@ -669,7 +669,8 @@
       note.hidden = false; note.style.color = 'var(--ash)'; note.textContent = 'Fiók létrehozása…';
       try {
         await signUp(document.querySelector('#registerForm input[type=email]').value,
-          document.querySelector('#registerForm input[type=password]').value);
+          document.querySelector('#registerForm input[type=password]').value,
+          document.getElementById('register-name').value.trim());
         note.style.color = 'var(--success)'; note.textContent = 'Fiók létrehozva — be vagy jelentkezve.';
         setTimeout(() => { closeAuth(); renderAccount(); }, 700);
       } catch (err) {

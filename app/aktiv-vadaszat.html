@@ -134,7 +134,7 @@
 
   <script type="module">
     import { getPublishedHunt, getPublicClues, getProgress, ensureStarted,
-             getCurrent, isDone, solvedCount, elapsedLabel, esc, applyThemeStyle } from '../js/kincsjel.js';
+             getCurrent, isDone, solvedCount, elapsedLabel, esc, applyThemeStyle, logEvent } from '../js/kincsjel.js';
 
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(location.search);
@@ -194,6 +194,7 @@
       } catch (err) { console.error(err); fail('A pálya betöltése nem sikerült.'); return; }
 
       applyThemeStyle(document.querySelector('.screen'), hunt.theme);
+      logEvent('hunt_open', { huntSlug: slug, detail: hunt.title });
       if (!clues.length) { fail('Ehhez a pályához még nincsenek nyomok.'); return; }
 
       ensureStarted(slug);

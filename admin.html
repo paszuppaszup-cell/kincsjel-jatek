@@ -298,6 +298,7 @@
       </span>
       <div class="admin-bar__right">
         <span class="admin-user" id="adminUser"></span>
+        <button class="btn btn--ghost" id="manageThemesTopBtn" type="button" hidden>Tematikák és design</button>
         <a class="btn btn--ghost" href="index.html" target="_blank" rel="noopener">Oldal megnyitása</a>
         <button class="btn btn--secondary" id="logoutBtn" type="button">Kilépés</button>
       </div>
@@ -612,6 +613,7 @@
       }
       $('notAdmin').hidden = true;
       $('adminTabs').hidden = false;
+      $('manageThemesTopBtn').hidden = false;
       selectAdminTab('hunts');
       await initAdmin();
     }
@@ -894,6 +896,7 @@
     function onThemeManagerKeydown(e) { if (e.key === 'Escape') closeThemeManager(); }
 
     $('manageThemesBtn').addEventListener('click', openThemeManager);
+    $('manageThemesTopBtn').addEventListener('click', openThemeManager);
     $('closeThemeManagerBtn').addEventListener('click', closeThemeManager);
     $('themeScrim').addEventListener('click', (e) => { if (e.target === $('themeScrim')) closeThemeManager(); });
 

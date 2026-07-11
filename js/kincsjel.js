@@ -345,6 +345,47 @@ export async function getLeaderboard(huntSlug, limit = 100) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Username + community (per-hunt comments)                            */
+/* ------------------------------------------------------------------ */
+
+// Sets the current player's username (shown on the leaderboard + comments).
+// Returns the stored value (null if cleared). Requires a signed-in user.
+export async function setUsername(name) {
+  const { data, error } = await supabase.rpc('set_username', { p_name: name ?? '' });
+  if (error) throw error;
+  return data;
+}
+
+// A hunt's comments, newest first, with the author's display name.
+export async function listComments(huntSlug) {
+  const { data, error } = await supabase
+    .from('hunt_comments')
+    .select('id,hunt_slug,user_id,author,body,created_at')
+    .eq('hunt_slug', huntSlug)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+// Posts a comment as the signed-in user. Returns false if not signed in.
+export async function addComment(huntSlug, body) {
+  const { data } = await supabase.auth.getUser();
+  const user = data?.user;
+  if (!user) return false;
+  // no .select() → PostgREST returns minimal (the base table has no public read)
+  const { error } = await supabase.from('comments')
+    .insert({ hunt_slug: huntSlug, user_id: user.id, body });
+  if (error) throw error;
+  return true;
+}
+
+// Deletes a comment (RLS: only the author or an admin succeeds).
+export async function deleteComment(id) {
+  const { error } = await supabase.from('comments').delete().eq('id', id);
+  if (error) throw error;
+}
+
+/* ------------------------------------------------------------------ */
 /* Admin: registered users + their activity                            */
 /* ------------------------------------------------------------------ */
 

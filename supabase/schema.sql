@@ -229,6 +229,43 @@ with (security_invoker = false) as
   left join profiles p on p.user_id = r.user_id;
 
 -- ---------------------------------------------------------------------------
+-- Username + community (per-hunt comments)
+-- ---------------------------------------------------------------------------
+
+-- Lets a signed-in player set/change the username shown on the leaderboard and
+-- in comments (updates profiles.display_name, which the public views read).
+create or replace function set_username(p_name text)
+returns text language plpgsql security definer set search_path = public as $$
+declare v text;
+begin
+  if auth.uid() is null then return null; end if;
+  v := nullif(btrim(p_name), '');
+  update profiles set display_name = v where user_id = auth.uid();
+  return v;
+end;
+$$;
+
+create table if not exists comments (
+  id         bigint generated always as identity primary key,
+  hunt_slug  text not null,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  body       text not null check (char_length(btrim(body)) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists comments_hunt_time_idx on comments (hunt_slug, created_at desc);
+
+-- Public read goes through this view: author display name + body only (the
+-- base table, holding user_id, has no public SELECT). Published hunts only.
+create or replace view hunt_comments
+with (security_invoker = false) as
+  select c.id, c.hunt_slug, c.user_id,
+         coalesce(nullif(p.display_name, ''), 'Névtelen kalandozó') as author,
+         c.body, c.created_at
+  from comments c
+  join hunts h on h.slug = c.hunt_slug and h.status = 'published'
+  left join profiles p on p.user_id = c.user_id;
+
+-- ---------------------------------------------------------------------------
 -- Answer checking — server-side, never reveals the answer
 -- ---------------------------------------------------------------------------
 
@@ -269,7 +306,18 @@ alter table admin_emails enable row level security;
 alter table profiles        enable row level security;
 alter table activity_events enable row level security;
 alter table hunt_results    enable row level security;
+alter table comments        enable row level security;
 -- admin_emails: no policies, no grants → only SECURITY DEFINER trigger reads it
+
+-- comments: a user posts only as themselves, sees/deletes own (admins any).
+-- The public read is via the hunt_comments view; the own-row SELECT policy is
+-- also what lets PostgREST resolve a DELETE by id (it needs the row visible).
+drop policy if exists comments_insert_own on comments;
+create policy comments_insert_own on comments for insert with check (user_id = auth.uid());
+drop policy if exists comments_read_own on comments;
+create policy comments_read_own on comments for select using (user_id = auth.uid() or is_admin());
+drop policy if exists comments_delete_own on comments;
+create policy comments_delete_own on comments for delete using (user_id = auth.uid() or is_admin());
 
 -- hunt_results: a player reads only their own rows (admins read all); the
 -- public board is the `leaderboard` view. Writes go through submit_result().
@@ -333,6 +381,8 @@ grant select on profiles to authenticated;
 grant select, insert on activity_events to authenticated;
 grant select on hunt_results to authenticated;
 grant select on leaderboard to anon, authenticated;
+grant select, insert, delete on comments to authenticated;
+grant select on hunt_comments to anon, authenticated;
 
 -- defense in depth: players never touch the base clues table (which holds the
 -- answer) — they read public_clues and guess via check_answer()
@@ -342,6 +392,7 @@ grant execute on function is_admin()               to anon, authenticated;
 grant execute on function check_answer(uuid, text) to anon, authenticated;
 grant execute on function admin_list_users()       to authenticated;
 grant execute on function submit_result(text, int, int, int) to authenticated;
+grant execute on function set_username(text)                 to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Storage: hunt media (images / video / audio used inside card blocks)

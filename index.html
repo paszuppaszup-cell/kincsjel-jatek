@@ -288,9 +288,9 @@
       KINCSJEL
     </a>
     <nav class="site-nav" aria-label="Fő menü">
+      <a class="site-nav__link" href="palyak.html">Pályák</a>
       <a class="site-nav__link" href="terkep.html">Térkép</a>
       <a class="site-nav__link" href="ranglista.html">Ranglista</a>
-      <a class="site-nav__link" href="profil.html">Profil</a>
     </nav>
     <nav class="site-header__links" aria-label="Fiók">
       <button class="btn btn--secondary" id="openLogin" type="button">Bejelentkezés</button>
@@ -498,8 +498,9 @@
       <div class="tabs__panel" id="panel-register" role="tabpanel" aria-labelledby="tab-register" hidden style="padding-top: var(--space-5);">
         <form class="auth-form" id="registerForm">
           <div class="field">
-            <label class="field__label" for="register-name">Neved</label>
-            <input class="field__input" type="text" id="register-name" name="name" autocomplete="name" required>
+            <label class="field__label" for="register-name">Felhasználónév</label>
+            <input class="field__input" type="text" id="register-name" name="name" autocomplete="nickname" maxlength="40" required>
+            <p class="field__helper" style="font-size:var(--text-xs); color:var(--ash);">Ez a név jelenik meg a ranglistán és a hozzászólásaidnál.</p>
           </div>
           <div class="field">
             <label class="field__label" for="register-email">E-mail cím</label>

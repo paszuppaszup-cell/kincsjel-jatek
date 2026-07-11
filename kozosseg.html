@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Közösség — KINCSJEL · Éjjeli Jel</title>
+  <meta name="description" content="Hozzászólások és ranglista egy pályához.">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/theme-styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    .visually-hidden-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+    body { display: flex; justify-content: center; }
+    .screen { width: 100%; max-width: 620px; }
+
+    .topbar__back { display:inline-flex;align-items:center;justify-content:center;width:var(--tap-min);height:var(--tap-min);margin-left:calc(var(--space-2)*-1);color:var(--parchment);text-decoration:none; }
+    .topbar__back svg { width:22px;height:22px; }
+    .topbar__group { display:flex;align-items:center;gap:var(--space-2); }
+
+    .kz-cover { width: 100%; height: 150px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--signal-dim); display: block; margin-bottom: var(--space-4); }
+    .kz-meta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); margin: 0 0 var(--space-5); }
+    .section-title { font-size: var(--text-lg); margin: var(--space-5) 0 var(--space-3); }
+
+    .comment-form { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-5); }
+    .comment-form textarea { min-height: 72px; resize: vertical; padding: 0.7rem 0.9rem; background: var(--void-deep); border: 1px solid var(--signal-dim); border-radius: var(--radius-sm); color: var(--parchment); font-family: var(--font-body); font-size: var(--text-base); }
+    .comment-form textarea:focus { outline: none; border-color: var(--signal); box-shadow: var(--glow-signal-soft); }
+    .comment-hint { color: var(--ash); font-size: var(--text-sm); margin: 0 0 var(--space-5); }
+    .comment-hint a { color: var(--cipher); }
+    .comment-note { font-size: var(--text-xs); }
+    .comment-note.err { color: var(--danger); }
+
+    .comment-list { display: flex; flex-direction: column; gap: var(--space-3); }
+    .comment { padding: var(--space-4); border: 1px solid var(--signal-dim); border-radius: var(--radius-md); background: var(--signal-faint); }
+    .comment__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+    .comment__author { font-weight: 600; color: var(--parchment); font-size: var(--text-sm); }
+    .comment__time { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); white-space: nowrap; }
+    .comment__body { color: var(--parchment-soft); font-size: var(--text-sm); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .comment__del { background: none; border: none; color: var(--danger); cursor: pointer; font-size: var(--text-xs); padding: 0; margin-top: var(--space-2); }
+    .empty { color: var(--ash); font-size: var(--text-sm); padding: var(--space-4) 0; }
+
+    .lb-table { width: 100%; border-collapse: collapse; }
+    .lb-table th, .lb-table td { text-align: left; padding: var(--space-2); border-bottom: 1px solid var(--signal-dim); font-size: var(--text-sm); }
+    .lb-table th { font-family: var(--font-mono); font-size: var(--text-xs); text-transform: uppercase; color: var(--ash); font-weight: 600; }
+    .lb-rank { font-family: var(--font-mono); color: var(--ash); width: 2.2rem; }
+    .lb-num { font-family: var(--font-mono); text-align: right; }
+    .lb-score { color: var(--signal); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="screen">
+
+    <svg class="visually-hidden-sprite" aria-hidden="true">
+      <defs>
+        <symbol id="icon-back" viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="icon-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M12 6.5 14 12 12 17.5 10 12Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></symbol>
+        <symbol id="icon-map" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14l5.5-2 6 2 5.5-2V4l-5.5 2-6-2Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="1.6" fill="none"/></symbol>
+        <symbol id="icon-trophy" viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M7 6H4.5v1.5A2.5 2.5 0 0 0 7 10M17 6h2.5v1.5A2.5 2.5 0 0 1 17 10M10 13.5V16h4v-2.5M8.5 20h7M12 16v4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      </defs>
+    </svg>
+
+    <header class="topbar">
+      <div class="topbar__group">
+        <a class="topbar__back" id="backLink" href="palyak.html" aria-label="Vissza a pályákhoz"><svg aria-hidden="true"><use href="#icon-back"></use></svg></a>
+        <span class="topbar__brand">Közösség</span>
+      </div>
+    </header>
+
+    <main class="screen__body">
+      <img class="kz-cover" id="cover" alt="" hidden>
+      <h1 class="section-title" id="huntTitle" style="margin-top:0;">Betöltés…</h1>
+      <p class="kz-meta" id="huntMeta"></p>
+
+      <section aria-labelledby="commentsTitle">
+        <h2 class="section-title" id="commentsTitle">Hozzászólások</h2>
+
+        <form class="comment-form" id="commentForm" hidden>
+          <textarea id="commentBody" maxlength="2000" placeholder="Írd meg a véleményed a pályáról…" aria-label="Hozzászólás"></textarea>
+          <div style="display:flex;gap:var(--space-3);align-items:center;">
+            <button class="btn btn--primary" type="submit">Beküldöm</button>
+            <span class="comment-note" id="commentNote"></span>
+          </div>
+        </form>
+        <p class="comment-hint" id="loginHint" hidden>Jelentkezz be, hogy hozzászólhass. <a href="index.html">Belépés</a></p>
+
+        <div class="comment-list" id="commentList"></div>
+      </section>
+
+      <section aria-labelledby="lbTitle">
+        <h2 class="section-title" id="lbTitle">Ranglista ezen a pályán</h2>
+        <div id="lbContent"><p class="empty">Betöltés…</p></div>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="Fő navigáció">
+      <a class="tabbar__item" href="palyak.html"><svg aria-hidden="true"><use href="#icon-compass"></use></svg>Pályák</a>
+      <a class="tabbar__item" href="terkep.html"><svg aria-hidden="true"><use href="#icon-map"></use></svg>Térkép</a>
+      <a class="tabbar__item" href="ranglista.html"><svg aria-hidden="true"><use href="#icon-trophy"></use></svg>Ranglista</a>
+    </nav>
+
+  </div>
+
+  <script type="module">
+    import { getPublishedHunt, listComments, addComment, deleteComment,
+             getLeaderboard, currentUser, esc } from './js/kincsjel.js';
+
+    const $ = (id) => document.getElementById(id);
+    const slug = new URLSearchParams(location.search).get('hunt');
+    let me = null;
+
+    function fmtDateTime(iso) {
+      try { return new Date(iso).toLocaleString('hu-HU', { year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+      catch { return iso; }
+    }
+    function fmtTime(s) {
+      if (s == null) return '—';
+      const m = Math.floor(s / 60), sec = s % 60, pad = (n) => String(n).padStart(2, '0');
+      const h = Math.floor(m / 60);
+      return (h > 0 ? h + ':' + pad(m % 60) : m) + ':' + pad(sec);
+    }
+
+    function renderComments(rows) {
+      const el = $('commentList');
+      if (!rows.length) { el.innerHTML = '<p class="empty">Még nincs hozzászólás. Légy te az első!</p>'; return; }
+      el.innerHTML = rows.map((c) => `
+        <div class="comment" data-id="${c.id}">
+          <div class="comment__head">
+            <span class="comment__author">${esc(c.author)}</span>
+            <span class="comment__time">${fmtDateTime(c.created_at)}</span>
+          </div>
+          <p class="comment__body">${esc(c.body)}</p>
+          ${me && c.user_id === me.id ? '<button class="comment__del" type="button">Törlés</button>' : ''}
+        </div>`).join('');
+      el.querySelectorAll('.comment__del').forEach((b) => b.addEventListener('click', async () => {
+        const id = b.closest('.comment').dataset.id;
+        if (!confirm('Törlöd a hozzászólásodat?')) return;
+        try { await deleteComment(Number(id)); await loadComments(); } catch (err) { alert('Hiba: ' + err.message); }
+      }));
+    }
+
+    async function loadComments() {
+      try { renderComments(await listComments(slug)); }
+      catch (err) { console.error(err); $('commentList').innerHTML = '<p class="empty">A hozzászólások betöltése nem sikerült.</p>'; }
+    }
+
+    function renderLeaderboard(rows) {
+      if (!rows.length) { $('lbContent').innerHTML = '<p class="empty">Még senki sem teljesítette ezt a pályát bejelentkezve.</p>'; return; }
+      const body = rows.map((r, i) => `<tr>
+        <td class="lb-rank">${i + 1}</td>
+        <td>${esc(r.player)}</td>
+        <td class="lb-num">${fmtTime(r.elapsed_seconds)}</td>
+        <td class="lb-num lb-score">${r.score}</td>
+      </tr>`).join('');
+      $('lbContent').innerHTML = `<table class="lb-table"><thead><tr><th class="lb-rank">#</th><th>Játékos</th><th class="lb-num">Idő</th><th class="lb-num">Pont</th></tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    $('commentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = $('commentBody').value.trim();
+      if (!body) return;
+      $('commentNote').textContent = 'Küldés…'; $('commentNote').className = 'comment-note';
+      try {
+        await addComment(slug, body);
+        $('commentBody').value = '';
+        $('commentNote').textContent = '';
+        await loadComments();
+      } catch (err) {
+        $('commentNote').textContent = 'Hiba: ' + err.message; $('commentNote').className = 'comment-note err';
+      }
+    });
+
+    async function main() {
+      $('backLink').href = 'palyak.html';
+      if (!slug) { $('huntTitle').textContent = 'Hiányzó pálya.'; return; }
+
+      try { me = await currentUser(); } catch (err) { console.error(err); }
+      $('commentForm').hidden = !me;
+      $('loginHint').hidden = !!me;
+
+      let hunt = null;
+      try { hunt = await getPublishedHunt(slug); } catch (err) { console.error(err); }
+      if (hunt) {
+        $('huntTitle').textContent = hunt.title;
+        $('huntMeta').textContent = [hunt.location_label, hunt.difficulty].filter(Boolean).join(' · ');
+        if (hunt.cover_url) { $('cover').src = hunt.cover_url; $('cover').hidden = false; }
+      } else {
+        $('huntTitle').textContent = 'Ismeretlen pálya';
+      }
+
+      await loadComments();
+      try { renderLeaderboard(await getLeaderboard(slug, 20)); }
+      catch (err) { console.error(err); $('lbContent').innerHTML = '<p class="empty">A ranglista betöltése nem sikerült.</p>'; }
+    }
+    main();
+  </script>
+</body>
+</html>

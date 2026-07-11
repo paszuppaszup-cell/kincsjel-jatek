@@ -119,9 +119,74 @@
       border-radius:var(--radius-sm);
     }
     .button-row .field { flex:1; min-width:150px; margin:0; }
+
+    /* ---- live phone preview (mirrors app/rejtveny.html's own styles 1:1) ---- */
+    .admin-grid { grid-template-columns: minmax(220px, 280px) 1fr minmax(280px, 340px); }
+    @media (max-width: 1180px) {
+      .admin-grid { grid-template-columns: minmax(220px, 280px) 1fr; }
+      .preview-col { grid-column: 1 / -1; }
+    }
+    @media (max-width: 860px) { .admin-grid { grid-template-columns: 1fr; } .preview-col { grid-column: auto; } }
+
+    .preview-col { position: sticky; top: var(--space-4); }
+    .preview-hint { color: var(--ash); font-size: var(--text-sm); margin: 0 0 var(--space-3); }
+    .preview-phone { max-width: 300px; margin: 0 auto; }
+    .preview-phone .device__screen { min-height: 560px; }
+    .preview-status { text-align: center; color: var(--ash); font-size: var(--text-xs); margin: var(--space-2) 0 0; }
+
+    .topbar__group { display: flex; align-items: center; gap: var(--space-2); }
+    .puzzle__badge-row { margin: 0 0 var(--space-2); }
+    .block-stream { display: flex; flex-direction: column; gap: var(--space-4); }
+    .block--text { color: var(--parchment-soft); font-size: var(--text-base); margin: 0; white-space: pre-wrap; }
+    .block--image img, .block--video video {
+      width: 100%; border-radius: var(--radius-md); border: 1px solid var(--signal-dim); display: block;
+    }
+    .block--audio audio { width: 100%; }
+
+    .puzzle-gate { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+    .puzzle-gate__status { font-size: var(--text-sm); color: var(--cipher); margin: 0; }
+    .puzzle-gate__status.is-solved { color: var(--success); }
+    .slide-puzzle {
+      display: grid; gap: 2px;
+      width: 100%; max-width: 260px; aspect-ratio: 1 / 1;
+      background: var(--void-deep); border: 1px solid var(--signal-dim);
+      border-radius: var(--radius-md); overflow: hidden;
+    }
+    .slide-puzzle__tile {
+      border: none; padding: 0; cursor: pointer;
+      background-color: var(--void-raised); background-repeat: no-repeat;
+      transition: filter var(--dur-fast) var(--ease-out);
+    }
+    .slide-puzzle__tile:hover { filter: brightness(1.08); }
+    .slide-puzzle__tile.is-empty { background: var(--void-deep); cursor: default; }
+
+    .hint-block { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+    .hint {
+      margin: 0; padding: var(--space-4); border: 1px solid var(--cipher-dim);
+      border-radius: var(--radius-md); color: var(--parchment-soft); font-size: var(--text-sm);
+    }
+    .nav-buttons { display: flex; flex-direction: column; gap: var(--space-3); }
+    .gate-note { color: var(--ash); font-size: var(--text-xs); margin: 0; }
   </style>
 </head>
 <body>
+
+  <svg class="visually-hidden" aria-hidden="true">
+    <defs>
+      <symbol id="icon-compass" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.6" fill="none" />
+        <path d="M12 6.5 14 12 12 17.5 10 12Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-journal" viewBox="0 0 24 24">
+        <rect x="5" y="4" width="14" height="16" rx="1" stroke="currentColor" stroke-width="1.6" fill="none" />
+        <path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+      </symbol>
+      <symbol id="icon-profile" viewBox="0 0 24 24">
+        <circle cx="12" cy="9" r="3.2" stroke="currentColor" stroke-width="1.6" fill="none" />
+        <path d="M5.5 19.5c1.2-3.4 4-5 6.5-5s5.3 1.6 6.5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" />
+      </symbol>
+    </defs>
+  </svg>
 
   <!-- ================= AUTH ================= -->
   <section class="admin-shell" id="authView">
@@ -245,12 +310,63 @@
           </div>
         </form>
       </section>
+
+      <!-- live phone preview -->
+      <section aria-labelledby="previewTitle" class="preview-col">
+        <h2 class="panel-title" id="previewTitle">Élő előnézet</h2>
+        <p class="preview-hint" id="previewHint">Kattints egy nyom mezőjébe balra, hogy itt megjelenjen — élőben frissül, és a gombjai is működnek.</p>
+
+        <div class="device preview-phone" aria-hidden="false">
+          <div class="device__screen">
+            <div class="screen">
+              <header class="topbar">
+                <span class="topbar__group">
+                  <span class="topbar__brand" id="previewBrand">KINCSJEL</span>
+                </span>
+                <span class="topbar__meta" id="previewMeta"></span>
+              </header>
+              <main class="screen__body">
+                <div class="card card--raised">
+                  <p class="puzzle__badge-row" id="previewBadgeWrap" hidden><span class="badge badge--cipher" id="previewBadge"></span></p>
+                  <div class="block-stream" id="previewBlockStream">
+                    <p class="block--text">Válassz vagy szerkessz egy nyomot a bal oldalon.</p>
+                  </div>
+                </div>
+
+                <div class="hint-block" id="previewHintBlock" hidden>
+                  <button type="button" class="btn btn--ghost" id="previewHintToggle">Kérek egy segítséget</button>
+                  <p class="hint" id="previewHintText" hidden></p>
+                </div>
+
+                <p class="gate-note" id="previewGateNote" hidden>Oldd meg a kirakót a folytatáshoz.</p>
+
+                <div class="field" id="previewAnswerField" hidden>
+                  <label class="field__label">A válaszod</label>
+                  <input class="field__input" id="previewAnswerInput" autocomplete="off">
+                  <p class="field__helper" id="previewAnswerHelper" hidden></p>
+                </div>
+                <button type="button" class="btn btn--primary btn--block" id="previewAnswerSubmit" hidden>Beküldöm</button>
+
+                <div class="nav-buttons" id="previewNavButtons" hidden></div>
+                <button type="button" class="btn btn--primary btn--block" id="previewDefaultContinue" hidden>Tovább</button>
+              </main>
+              <nav class="tabbar" aria-hidden="true">
+                <span class="tabbar__item" aria-current="page"><svg><use href="#icon-compass"></use></svg>Vadászat</span>
+                <span class="tabbar__item"><svg><use href="#icon-journal"></use></svg>Napló</span>
+                <span class="tabbar__item"><svg><use href="#icon-profile"></use></svg>Profil</span>
+              </nav>
+            </div>
+          </div>
+        </div>
+        <p class="preview-status" id="previewStatus"></p>
+      </section>
     </div>
   </main>
 
   <script type="module">
     import { supabase, signIn, signUp, signOut, currentUser, isAdmin, listThemes, esc, uploadCardMedia }
       from './js/kincsjel.js';
+    import { renderBlockStream } from './js/card-render.js';
 
     const $ = (id) => document.getElementById(id);
 
@@ -366,6 +482,9 @@
     function openNewHunt() {
       currentHuntId = null;
       clues = [];
+      previewClueIndex = null;
+      previewOverride = null;
+      mountPreviewCard(null);
       $('fTitle').value = '';
       $('fSlug').value = '';
       delete $('fSlug').dataset.touched;
@@ -390,6 +509,9 @@
       const { data, error } = await supabase.from('hunts').select('*').eq('id', id).single();
       if (error) { alert('Hiba: ' + error.message); return; }
       currentHuntId = id;
+      previewClueIndex = null;
+      previewOverride = null;
+      mountPreviewCard(null);
       await ensureThemeIds();
       $('fTitle').value = data.title || '';
       $('fSlug').value = data.slug || '';
@@ -784,6 +906,8 @@
         if (j < 0 || j >= clues.length) return;
         syncClueFromDom(j);
         [clues[i], clues[j]] = [clues[j], clues[i]];
+        if (previewClueIndex === i) previewClueIndex = j;
+        else if (previewClueIndex === j) previewClueIndex = i;
         await renumber();
         renderClues();
       }
@@ -856,7 +980,185 @@
       renderClues();
       const blocks = document.querySelectorAll('.clue-block');
       const last = blocks[blocks.length - 1];
-      if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (last) {
+        last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const labelInput = last.querySelector('[data-f="label"]');
+        if (labelInput) labelInput.focus();
+      }
+    });
+
+    /* ---------------- live phone preview ---------------- */
+    // Follows whichever card the admin is currently editing (by DOM focus),
+    // and re-renders live on every keystroke. Clicking a button inside the
+    // preview "jumps" it to that card too — a full click-through walkthrough
+    // of the hunt, entirely against the in-memory (not-yet-saved) clue data.
+    let previewClueIndex = null;   // index into `clues` the preview is following
+    let previewOverride = null;    // position number, set once a preview button is clicked
+
+    function previewStatus(text) { $('previewStatus').textContent = text || ''; }
+
+    function currentPreviewClue() {
+      if (previewOverride != null) {
+        return clues.find((c) => c.position === previewOverride) || null;
+      }
+      if (previewClueIndex != null && clues[previewClueIndex]) {
+        const idx = previewClueIndex;
+        return {
+          ...clues[idx],
+          ...readClueForm(idx),
+          blocks: readBlocksForm(idx),
+          buttons: readButtonsForm(idx)
+        };
+      }
+      return null;
+    }
+
+    function updatePreview() {
+      mountPreviewCard(currentPreviewClue());
+    }
+
+    function setPreviewGate(enabled) {
+      $('previewGateNote').hidden = enabled;
+      $('previewAnswerSubmit').disabled = !enabled;
+      $('previewNavButtons').querySelectorAll('button').forEach((b) => { b.disabled = !enabled; });
+      $('previewDefaultContinue').disabled = !enabled;
+    }
+
+    function mountPreviewCard(clue) {
+      if (!clue) {
+        $('previewHint').hidden = false;
+        $('previewBrand').textContent = 'KINCSJEL';
+        $('previewMeta').textContent = '';
+        $('previewBadgeWrap').hidden = true;
+        $('previewBlockStream').innerHTML = '<p class="block--text">Válassz vagy szerkessz egy nyomot a bal oldalon.</p>';
+        $('previewHintBlock').hidden = true;
+        $('previewGateNote').hidden = true;
+        $('previewAnswerField').hidden = true;
+        $('previewAnswerSubmit').hidden = true;
+        $('previewNavButtons').hidden = true;
+        $('previewNavButtons').innerHTML = '';
+        $('previewDefaultContinue').hidden = true;
+        previewStatus('');
+        return;
+      }
+      $('previewHint').hidden = true;
+      $('previewBrand').textContent = (clue.label || (clue.position + '. jel') || 'KINCSJEL').toUpperCase();
+      $('previewMeta').textContent = clue.position ? (clue.position + ' / ' + clues.length) : '';
+
+      if (clue.location_meta) { $('previewBadge').textContent = clue.location_meta; $('previewBadgeWrap').hidden = false; }
+      else { $('previewBadgeWrap').hidden = true; }
+
+      renderBlockStream($('previewBlockStream'), clue.blocks, (pending) => setPreviewGate(pending === 0));
+
+      if (clue.hint_text) {
+        $('previewHintText').textContent = clue.hint_text;
+        $('previewHintText').hidden = true;
+        $('previewHintToggle').textContent = 'Kérek egy segítséget';
+        $('previewHintBlock').hidden = false;
+      } else {
+        $('previewHintBlock').hidden = true;
+      }
+
+      const hasAnswer = !!(clue.answer && clue.answer.trim());
+      const hasButtons = Array.isArray(clue.buttons) && clue.buttons.length > 0;
+
+      $('previewAnswerField').hidden = !hasAnswer;
+      $('previewAnswerSubmit').hidden = !hasAnswer;
+      $('previewAnswerInput').value = '';
+      $('previewAnswerHelper').hidden = true;
+      $('previewAnswerField').className = 'field';
+
+      const navWrap = $('previewNavButtons');
+      navWrap.innerHTML = '';
+      navWrap.hidden = !hasButtons;
+      if (hasButtons) {
+        clue.buttons.forEach((b) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn--primary btn--block';
+          btn.textContent = b.label || 'Tovább';
+          btn.addEventListener('click', () => previewAdvance(clue, b.target));
+          navWrap.appendChild(btn);
+        });
+      }
+
+      $('previewDefaultContinue').hidden = hasAnswer || hasButtons;
+      previewStatus('Előnézet: ' + (previewOverride != null ? clue.position + '. nyom (gombbal ide ugrottál)' : clue.position + '. nyom (élőben követi a szerkesztést)'));
+    }
+
+    function previewAdvance(fromClue, target) {
+      if (target === 'end') {
+        previewOverride = null;
+        $('previewBrand').textContent = 'KINCSJEL';
+        $('previewMeta').textContent = '';
+        $('previewBadgeWrap').hidden = true;
+        $('previewBlockStream').innerHTML = '<p class="block--text">A pálya véget ér itt — ez az előnézet utolsó állomása.</p>';
+        $('previewHintBlock').hidden = true; $('previewAnswerField').hidden = true; $('previewAnswerSubmit').hidden = true;
+        $('previewNavButtons').hidden = true; $('previewDefaultContinue').hidden = true; $('previewGateNote').hidden = true;
+        previewStatus('Előnézet: pálya vége');
+        return;
+      }
+      let nextPos;
+      if (!target || target === 'next') nextPos = (fromClue.position || 0) + 1;
+      else { const n = Number(target); nextPos = Number.isNaN(n) ? (fromClue.position || 0) + 1 : n; }
+      const targetClue = clues.find((c) => c.position === nextPos);
+      if (!targetClue) { previewAdvance(fromClue, 'end'); return; }
+      previewOverride = nextPos;
+      mountPreviewCard(targetClue);
+    }
+
+    $('previewHintToggle').addEventListener('click', () => {
+      const hidden = $('previewHintText').hidden;
+      $('previewHintText').hidden = !hidden;
+      $('previewHintToggle').textContent = hidden ? 'Elrejtem a segítséget' : 'Kérek egy segítséget';
+    });
+
+    $('previewAnswerSubmit').addEventListener('click', () => {
+      const clue = currentPreviewClue();
+      if (!clue) return;
+      const val = $('previewAnswerInput').value.trim();
+      const field = $('previewAnswerField');
+      const helper = $('previewAnswerHelper');
+      if (!val) {
+        field.className = 'field field--error';
+        helper.textContent = 'Írj be egy választ a teszteléshez.'; helper.hidden = false;
+        return;
+      }
+      const ok = val.toLowerCase() === (clue.answer || '').trim().toLowerCase();
+      if (!ok) {
+        field.className = 'field field--error';
+        helper.textContent = 'Előnézetben: ez nem egyezik a beállított válasszal.'; helper.hidden = false;
+        return;
+      }
+      field.className = 'field field--success';
+      helper.textContent = 'Előnézetben: helyes — tovább.'; helper.hidden = false;
+      setTimeout(() => previewAdvance(clue, 'next'), 500);
+    });
+
+    $('previewDefaultContinue').addEventListener('click', () => {
+      const clue = currentPreviewClue();
+      if (clue) previewAdvance(clue, 'next');
+    });
+
+    // Follow whichever card the admin focuses, and live-update on every edit.
+    $('clueList').addEventListener('focusin', (e) => {
+      const wrap = e.target.closest('.clue-block');
+      if (!wrap) return;
+      previewClueIndex = Number(wrap.dataset.i);
+      previewOverride = null;
+      updatePreview();
+    });
+    $('clueList').addEventListener('input', (e) => {
+      const wrap = e.target.closest('.clue-block');
+      if (!wrap) return;
+      const idx = Number(wrap.dataset.i);
+      if (idx === previewClueIndex && previewOverride == null) updatePreview();
+    });
+    $('clueList').addEventListener('change', (e) => {
+      const wrap = e.target.closest('.clue-block');
+      if (!wrap) return;
+      const idx = Number(wrap.dataset.i);
+      if (idx === previewClueIndex && previewOverride == null) updatePreview();
     });
 
     /* ---------------- boot ---------------- */

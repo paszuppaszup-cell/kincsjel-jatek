@@ -297,6 +297,13 @@
   min-height: 480px;
 }
 
+/* .screen normally IS the page (min-height:100dvh), which balloons to the
+   real viewport height once nested in a mockup frame. Percentage heights
+   don't help here either (.device__screen has no definite height of its
+   own) — drop the constraint entirely and let the flex column size itself
+   from its actual content (topbar + body + tabbar), same as any other box. */
+.device__screen .screen { min-height: 0; }
+
 /* mockups are illustrative — their tabbar must stay clipped inside the
    device frame, not escape to the real viewport like the live app's does */
 .device .tabbar { position: absolute; }

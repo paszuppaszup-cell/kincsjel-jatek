@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KINCSJEL — Éjjeli Jel | Kültéri kincskereső játék</title>
   <meta name="description" content="Egy régi legenda. Egy elrejtett kincs. KINCSJEL — kültéri kincskereső játék, ahol a jelek csak szürkületkor mutatják meg magukat.">
+  <meta property="og:title" content="KINCSJEL — Éjjeli Jel">
+  <meta property="og:description" content="Kültéri kincskereső játék: fejtsd meg a jeleket, kövesd a nyomvonalat, találd meg a kincset.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="hu_HU">
+  <meta name="theme-color" content="#0A0E16">
+  <link rel="preconnect" href="https://loqrbxiesihtedmzixvd.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/components.css">
   <link rel="stylesheet" href="styles/theme-styles.css">
@@ -251,6 +258,9 @@
     .account-email { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); align-self: center; }
     .hunt-card__cover { margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-4); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; }
     .hunt-card__cover img { width: 100%; height: 150px; object-fit: cover; display: block; }
+    .hunt-card__cta-row { display: flex; gap: var(--space-2); margin-top: auto; }
+    .hunt-card__cta-row .btn { flex: 1; padding-left: 0.6rem; padding-right: 0.6rem; }
+    .hunt-card__cta-row .hunt-card__share { flex: 0 0 auto; font-size: var(--text-lg); line-height: 1; }
   </style>
 </head>
 <body>
@@ -307,8 +317,8 @@
       <h1 class="hero__title">KINCSJEL</h1>
       <p class="hero__tagline">Egy régi legenda. Egy elrejtett kincs. Csak azoknak mutatja magát, akik tudják, hogy nézzenek.</p>
       <div class="hero__cta">
-        <a class="btn btn--primary btn--block" href="app/aktiv-vadaszat.html">Kezdem a vadászatot</a>
-        <p class="hero__note">DEMÓ · NINCS REGISZTRÁCIÓ, NINCS LETÖLTÉS</p>
+        <a class="btn btn--primary btn--block" href="palyak.html">Válassz pályát</a>
+        <p class="hero__note">INGYENES · NINCS LETÖLTÉS · JÁTSZD A BÖNGÉSZŐBŐL</p>
       </div>
     </section>
 
@@ -352,7 +362,7 @@
     <!-- ---------- PÁLYÁK ---------- -->
     <section class="section container reveal" aria-labelledby="palyak-cim">
       <h2 class="section__title" id="palyak-cim">Pályák</h2>
-      <p class="section__lead">A város különböző pontjain saját legendák várnak — mindegyiknek saját térképe, saját jelei vannak. Válassz egyet, vagy szűrj tematika szerint.</p>
+      <p class="section__lead">A város különböző pontjain saját legendák várnak — mindegyiknek saját térképe, saját jelei vannak. Válassz egyet, vagy nyisd meg a <a href="palyak.html" style="color:var(--signal);">Pályák nézetet</a> a haladásoddal és a térképpel együtt.</p>
 
       <div class="theme-filter" id="themeFilter" role="group" aria-label="Szűrés tematika szerint">
         <button class="theme-chip is-active" type="button" data-theme-filter="all">Összes pálya</button>
@@ -532,7 +542,8 @@
 
   <script type="module">
     import { listThemes, listPublishedHunts, publicClueCounts, esc, applyThemeStyle,
-             signIn, signUp, signOut, currentUser } from './js/kincsjel.js';
+             solvedCount, isDone, signIn, signUp, signOut, currentUser } from './js/kincsjel.js';
+    import { difficultyBadge, progressView, shareHunt } from './js/ui.js';
 
     /* ---------- Pályák: load themes + published hunts ---------- */
     const grid = document.getElementById('huntGrid');
@@ -548,24 +559,31 @@
       return 'kb. ' + m + ' perc';
     }
 
+    const huntBySlug = new Map();
+
     function card(h, count) {
       const themeSlug = h.theme?.slug || '';
       const themeName = h.theme?.name || 'Pálya';
       const stylePreset = h.theme?.style_preset || 'jelzofeny';
       const meta = [h.location_label, count ? count + ' jel' : null,
-                    minutesLabel(h.estimated_minutes), h.difficulty]
+                    minutesLabel(h.estimated_minutes)]
                     .filter(Boolean).map(esc).join(' · ');
       const cover = h.cover_url ? `<div class="hunt-card__cover"><img src="${esc(h.cover_url)}" alt="" loading="lazy"></div>` : '';
       return `<article class="hunt-card card card--raised" data-theme="${esc(themeSlug)}" data-style="${esc(stylePreset)}">
         ${cover}
         <div class="hunt-card__top">
-          <svg class="hunt-card__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
           <span class="badge badge--cipher">${esc(themeName)}</span>
+          ${difficultyBadge(h.difficulty)}
         </div>
         <h3 class="hunt-card__title">${esc(h.title)}</h3>
         <p class="hunt-card__meta">${meta}</p>
+        ${progressView(solvedCount(h.slug), count || 0, isDone(h.slug))}
         <p class="hunt-card__desc">${esc(h.summary || '')}</p>
-        <a class="btn btn--primary btn--block" href="app/aktiv-vadaszat.html?hunt=${encodeURIComponent(h.slug)}">Kezdem ezt a pályát</a>
+        <div class="hunt-card__cta-row">
+          <a class="btn btn--primary" href="app/aktiv-vadaszat.html?hunt=${encodeURIComponent(h.slug)}">Kezdem</a>
+          <a class="btn btn--ghost" href="kozosseg.html?hunt=${encodeURIComponent(h.slug)}">Közösség</a>
+          <button class="btn btn--ghost hunt-card__share" type="button" data-share="${esc(h.slug)}" aria-label="Pálya megosztása" title="Megosztás">⤴</button>
+        </div>
       </article>`;
     }
 
@@ -589,9 +607,13 @@
           grid.innerHTML = '<p class="hunt-empty">Még nincs elérhető pálya — nézz vissza hamarosan.</p>';
           return;
         }
+        hunts.forEach((h) => huntBySlug.set(h.slug, h));
         grid.innerHTML = hunts.map((h) => card(h, counts[h.id])).join('');
         // layer each card's theme look (custom style_vars win over the preset class)
         grid.querySelectorAll('.hunt-card').forEach((el, i) => applyThemeStyle(el, hunts[i]?.theme));
+        grid.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', () => {
+          const h = huntBySlug.get(b.dataset.share); if (h) shareHunt(h);
+        }));
 
         // filter
         const chips = filter.querySelectorAll('.theme-chip');

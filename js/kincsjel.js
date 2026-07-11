@@ -240,6 +240,20 @@ export function markDone(slug) {
 export function isDone(slug) {
   return !!getProgress(slug).done;
 }
+// The most-recently-started hunt that isn't finished yet (for a "resume" bar),
+// or null. Scans the per-hunt progress entries in localStorage.
+export function lastActiveProgress() {
+  let best = null;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k || k.indexOf('kincsjel:progress:') !== 0) continue;
+    let p; try { p = JSON.parse(localStorage.getItem(k)); } catch { continue; }
+    if (!p || !p.startedAt || p.done) continue;
+    const slug = k.slice('kincsjel:progress:'.length);
+    if (!best || p.startedAt > best.startedAt) best = { slug, startedAt: p.startedAt };
+  }
+  return best;
+}
 export function elapsedLabel(slug) {
   const p = getProgress(slug);
   if (!p.startedAt) return '00:00';

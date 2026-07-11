@@ -42,10 +42,13 @@
 
     .hunt-card__cover { margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-4); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; }
     .hunt-card__cover img { width: 100%; height: 130px; object-fit: cover; display: block; }
-    .hunt-card__status { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--cipher); margin: 0; }
-    .hunt-card__status.is-done { color: var(--success); }
+    .hunt-card__badges { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
+    .rec-badge { display: inline-flex; align-items: center; padding: 0.25rem 0.6rem; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.03em; color: var(--void-deep); background: var(--signal); }
     .hunt-card__actions { display: flex; gap: var(--space-2); margin-top: auto; }
     .hunt-card__actions .btn { flex: 1; padding-left: 0.6rem; padding-right: 0.6rem; }
+    .hunt-card__share { flex: 0 0 auto !important; font-size: var(--text-lg); line-height: 1; }
+    .hunt-card__title { margin-bottom: var(--space-1); }
+    .hunt-card .hunt-progress { margin: var(--space-2) 0; }
 
     .rail-empty { color: var(--ash); font-size: var(--text-sm); }
 
@@ -99,9 +102,16 @@
         <span class="name-note" id="nameNote"></span>
       </div>
 
+      <div class="continue-bar" id="continueBar" hidden></div>
+
       <section aria-labelledby="huntsTitle">
         <h2 class="section-title" id="huntsTitle">Pályák tematikák szerint</h2>
-        <div id="themeGroups"><p class="rail-empty">Betöltés…</p></div>
+        <div id="themeGroups">
+          <div class="hunt-rail" aria-hidden="true">
+            <div class="skeleton skeleton-card" style="flex:0 0 80%;max-width:300px;"></div>
+            <div class="skeleton skeleton-card" style="flex:0 0 80%;max-width:300px;"></div>
+          </div>
+        </div>
       </section>
 
       <section aria-labelledby="mapTitle">
@@ -123,8 +133,9 @@
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module">
     import { currentUser, signOut, setUsername, listThemes, listPublishedHunts, publicClueCounts,
-             getProgress, solvedCount, isDone, applyThemeStyle, esc } from './js/kincsjel.js';
+             getProgress, solvedCount, isDone, lastActiveProgress, applyThemeStyle, esc } from './js/kincsjel.js';
     import { renderHuntMap } from './js/hunt-map.js';
+    import { toast, difficultyBadge, progressView, shareHunt } from './js/ui.js';
 
     const $ = (id) => document.getElementById(id);
     let currentName = '';
@@ -135,31 +146,59 @@
       return 'kb. ' + m + ' perc';
     }
 
+    const huntBySlug = new Map();
+    let recommendedSlug = null;
+
     function huntCard(h, count) {
       const total = count || 0;
       const solved = solvedCount(h.slug);
       const done = isDone(h.slug);
       const started = !!getProgress(h.slug).startedAt;
-      const status = done ? 'Teljesítve ✓' : (solved > 0 ? `${solved}/${total} jel megfejtve` : `${total} jel`);
       const play = done ? 'Újra' : (started ? 'Folytatom' : 'Játék');
-      const meta = [h.location_label, minutesLabel(h.estimated_minutes), h.difficulty].filter(Boolean).map(esc).join(' · ');
+      const meta = [h.location_label, minutesLabel(h.estimated_minutes), total ? total + ' jel' : null].filter(Boolean).map(esc).join(' · ');
       const cover = h.cover_url ? `<div class="hunt-card__cover"><img src="${esc(h.cover_url)}" alt="" loading="lazy"></div>` : '';
+      const rec = h.slug === recommendedSlug ? '<span class="rec-badge">★ Ajánlott kezdés</span>' : '';
       return `<article class="hunt-card card card--raised">
         ${cover}
-        <p class="hunt-card__status ${done ? 'is-done' : ''}">${status}</p>
+        <div class="hunt-card__badges">${difficultyBadge(h.difficulty)}${rec}</div>
         <h3 class="hunt-card__title">${esc(h.title)}</h3>
         <p class="hunt-card__meta">${meta}</p>
+        ${progressView(solved, total, done)}
         <p class="hunt-card__desc">${esc(h.summary || '')}</p>
         <div class="hunt-card__actions">
           <a class="btn btn--primary" href="app/aktiv-vadaszat.html?hunt=${encodeURIComponent(h.slug)}">${play}</a>
           <a class="btn btn--ghost" href="kozosseg.html?hunt=${encodeURIComponent(h.slug)}">Közösség</a>
+          <button class="btn btn--ghost hunt-card__share" type="button" data-share="${esc(h.slug)}" aria-label="Pálya megosztása" title="Megosztás">⤴</button>
         </div>
       </article>`;
     }
 
+    // Easiest, then shortest published hunt → suggested starting point.
+    function pickRecommended(hunts) {
+      const rank = { 'Könnyű': 0, 'Közepes': 1, 'Nehéz': 2 };
+      return [...hunts].sort((a, b) =>
+        (rank[a.difficulty] ?? 1) - (rank[b.difficulty] ?? 1) ||
+        (a.estimated_minutes || 999) - (b.estimated_minutes || 999))[0]?.slug || null;
+    }
+
+    function renderContinueBar(hunts) {
+      const last = lastActiveProgress();
+      const bar = $('continueBar');
+      const hunt = last && hunts.find((h) => h.slug === last.slug);
+      if (!hunt) { bar.hidden = true; return; }
+      bar.hidden = false;
+      bar.innerHTML = `
+        <div class="continue-bar__body">
+          <p class="continue-bar__label">Folytatod</p>
+          <p class="continue-bar__title">${esc(hunt.title)}</p>
+        </div>
+        <a class="btn btn--primary" href="app/aktiv-vadaszat.html?hunt=${encodeURIComponent(hunt.slug)}">Folytatom</a>`;
+    }
+
     function renderGroups(hunts, themes, counts) {
       const wrap = $('themeGroups');
-      if (!hunts.length) { wrap.innerHTML = '<p class="rail-empty">Még nincs elérhető pálya.</p>'; return; }
+      hunts.forEach((h) => huntBySlug.set(h.slug, h));
+      if (!hunts.length) { wrap.innerHTML = '<p class="rail-empty">Még nincs elérhető pálya — nézz vissza hamarosan.</p>'; return; }
 
       const groups = new Map();
       for (const h of hunts) {
@@ -185,6 +224,11 @@
         if (g.theme) applyThemeStyle(group, g.theme);
         wrap.appendChild(group);
       }
+
+      wrap.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', () => {
+        const h = huntBySlug.get(b.dataset.share);
+        if (h) shareHunt(h);
+      }));
     }
 
     /* ---- username editor ---- */
@@ -227,8 +271,10 @@
       let themes = [], hunts = [], counts = {};
       try {
         [themes, hunts, counts] = await Promise.all([listThemes(), listPublishedHunts(), publicClueCounts()]);
-      } catch (err) { console.error(err); }
+      } catch (err) { console.error(err); toast('A pályák betöltése nem sikerült.', 'err'); }
 
+      recommendedSlug = pickRecommended(hunts);
+      renderContinueBar(hunts);
       renderGroups(hunts, themes, counts);
 
       const { locatedCount, total } = renderHuntMap($('profileMap'), hunts);

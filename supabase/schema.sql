@@ -36,6 +36,7 @@ create table if not exists hunts (
   location_label    text,
   lat               double precision,   -- map position (null = not shown on the map)
   lng               double precision,
+  cover_url         text,               -- optional cover / index image (hunt-media bucket)
   difficulty        text not null default 'Közepes'
                       check (difficulty in ('Könnyű', 'Közepes', 'Nehéz')),
   estimated_minutes int,

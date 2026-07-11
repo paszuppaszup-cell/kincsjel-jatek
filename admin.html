@@ -169,6 +169,12 @@
     .nav-buttons { display: flex; flex-direction: column; gap: var(--space-3); }
     .gate-note { color: var(--ash); font-size: var(--text-xs); margin: 0; }
 
+    /* ---- cover / index image editor ---- */
+    .cover-edit { display: flex; gap: var(--space-4); align-items: flex-start; flex-wrap: wrap; }
+    .cover-edit__preview { flex: none; width: 160px; height: 100px; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--signal-dim); background: var(--void-deep); }
+    .cover-edit__preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover-edit__controls { display: flex; flex-direction: column; gap: var(--space-2); }
+
     /* ---- theme manager modal ---- */
     .theme-manager { max-width: 640px; width: 92vw; border-radius: var(--radius-sheet); }
     .theme-manager__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
@@ -370,6 +376,19 @@
           </div>
 
           <div class="field">
+            <label class="field__label">Borítókép / indexkép</label>
+            <div class="cover-edit">
+              <div class="cover-edit__preview" id="coverPreview" hidden><img id="coverImg" alt=""></div>
+              <div class="cover-edit__controls">
+                <input type="file" id="coverFile" accept="image/*" hidden>
+                <button type="button" class="btn btn--secondary" id="coverPickBtn">Kép feltöltése</button>
+                <button type="button" class="btn btn--danger" id="coverRemoveBtn" hidden>Kép eltávolítása</button>
+                <span class="save-note" id="coverNote"></span>
+              </div>
+            </div>
+            <p class="field__helper">A pálya-választón, a profilban és a térkép buborékában jelenik meg. Mentsd el előbb a pályát, hogy képet tölthess fel.</p>
+          </div>
+          <div class="field">
             <label class="field__label" for="fSummary">Rövid leírás (a pálya-kártyán)</label>
             <textarea class="field__input" id="fSummary"></textarea>
           </div>
@@ -550,7 +569,7 @@
   </div>
 
   <script type="module">
-    import { supabase, signIn, signUp, signOut, currentUser, isAdmin, esc, uploadCardMedia,
+    import { supabase, signIn, signUp, signOut, currentUser, isAdmin, esc, uploadCardMedia, uploadHuntCover,
              THEME_STYLES, THEME_CORNERS, THEME_FONTS, applyThemeStyle,
              listThemesAdmin, saveTheme, deleteTheme,
              adminListUsers, adminUserActivity }
@@ -644,6 +663,39 @@
     let hunts = [];
     let currentHuntId = null;
     let clues = [];
+    let coverUrl = null;   // current hunt's cover image URL (null = none)
+
+    /* ---------------- cover / index image ---------------- */
+    function setCover(url) {
+      coverUrl = url || null;
+      $('coverImg').src = coverUrl || '';
+      $('coverPreview').hidden = !coverUrl;
+      $('coverRemoveBtn').hidden = !coverUrl;
+    }
+    $('coverPickBtn').addEventListener('click', () => {
+      if (!currentHuntId) { $('coverNote').textContent = 'Előbb mentsd el a pályát.'; $('coverNote').className = 'save-note err'; return; }
+      $('coverFile').click();
+    });
+    $('coverFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file || !currentHuntId) return;
+      $('coverNote').textContent = 'Feltöltés…'; $('coverNote').className = 'save-note';
+      try {
+        const url = await uploadHuntCover(currentHuntId, file);
+        setCover(url);
+        await supabase.from('hunts').update({ cover_url: url }).eq('id', currentHuntId);
+        $('coverNote').textContent = 'Borítókép mentve.'; $('coverNote').className = 'save-note ok';
+        loadHunts();
+      } catch (err) {
+        $('coverNote').textContent = 'Hiba: ' + err.message; $('coverNote').className = 'save-note err';
+      }
+    });
+    $('coverRemoveBtn').addEventListener('click', async () => {
+      setCover(null);
+      $('coverNote').textContent = '';
+      if (currentHuntId) { try { await supabase.from('hunts').update({ cover_url: null }).eq('id', currentHuntId); loadHunts(); } catch (err) { /* non-critical */ } }
+    });
 
     function themeBySlug(slug) { return themes.find((t) => t.slug === slug); }
     function themeById(id) { return themes.find((t) => t.id === id); }
@@ -707,6 +759,8 @@
       $('fLocation').value = '';
       $('fLat').value = '';
       $('fLng').value = '';
+      setCover(null);
+      $('coverNote').textContent = '';
       $('fDifficulty').value = 'Közepes';
       $('fMinutes').value = '';
       $('fSort').value = String(hunts.length);
@@ -737,6 +791,8 @@
       $('fLocation').value = data.location_label || '';
       $('fLat').value = data.lat ?? '';
       $('fLng').value = data.lng ?? '';
+      setCover(data.cover_url);
+      $('coverNote').textContent = '';
       $('fDifficulty').value = data.difficulty || 'Közepes';
       $('fMinutes').value = data.estimated_minutes ?? '';
       $('fSort').value = data.sort ?? 0;
@@ -1013,6 +1069,7 @@
         location_label: $('fLocation').value.trim() || null,
         lat: $('fLat').value !== '' ? Number($('fLat').value) : null,
         lng: $('fLng').value !== '' ? Number($('fLng').value) : null,
+        cover_url: coverUrl,
         difficulty: $('fDifficulty').value,
         estimated_minutes: $('fMinutes').value ? Number($('fMinutes').value) : null,
         sort: $('fSort').value ? Number($('fSort').value) : 0,

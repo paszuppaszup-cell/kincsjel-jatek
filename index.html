@@ -249,6 +249,8 @@
     /* dynamic hunts + account */
     .hunt-empty { color: var(--ash); font-size: var(--text-base); grid-column: 1 / -1; }
     .account-email { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); align-self: center; }
+    .hunt-card__cover { margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-4); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; }
+    .hunt-card__cover img { width: 100%; height: 150px; object-fit: cover; display: block; }
   </style>
 </head>
 <body>
@@ -288,6 +290,7 @@
     <nav class="site-nav" aria-label="Fő menü">
       <a class="site-nav__link" href="terkep.html">Térkép</a>
       <a class="site-nav__link" href="ranglista.html">Ranglista</a>
+      <a class="site-nav__link" href="profil.html">Profil</a>
     </nav>
     <nav class="site-header__links" aria-label="Fiók">
       <button class="btn btn--secondary" id="openLogin" type="button">Bejelentkezés</button>
@@ -551,7 +554,9 @@
       const meta = [h.location_label, count ? count + ' jel' : null,
                     minutesLabel(h.estimated_minutes), h.difficulty]
                     .filter(Boolean).map(esc).join(' · ');
+      const cover = h.cover_url ? `<div class="hunt-card__cover"><img src="${esc(h.cover_url)}" alt="" loading="lazy"></div>` : '';
       return `<article class="hunt-card card card--raised" data-theme="${esc(themeSlug)}" data-style="${esc(stylePreset)}">
+        ${cover}
         <div class="hunt-card__top">
           <svg class="hunt-card__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
           <span class="badge badge--cipher">${esc(themeName)}</span>

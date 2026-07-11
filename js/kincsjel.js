@@ -120,7 +120,7 @@ export async function listThemes() {
 export async function listPublishedHunts() {
   const { data, error } = await supabase
     .from('hunts')
-    .select('id,slug,title,summary,difficulty,estimated_minutes,location_label,lat,lng,sort,theme:themes(slug,name,style_preset,style_vars)')
+    .select('id,slug,title,summary,difficulty,estimated_minutes,location_label,lat,lng,cover_url,sort,theme:themes(slug,name,style_preset,style_vars)')
     .eq('status', 'published')
     .order('sort');
   if (error) throw error;
@@ -130,7 +130,7 @@ export async function listPublishedHunts() {
 export async function getPublishedHunt(slug) {
   const { data, error } = await supabase
     .from('hunts')
-    .select('id,slug,title,summary,intro_legend,difficulty,estimated_minutes,location_label,theme:themes(slug,name,style_preset,style_vars)')
+    .select('id,slug,title,summary,intro_legend,difficulty,estimated_minutes,location_label,cover_url,theme:themes(slug,name,style_preset,style_vars)')
     .eq('slug', slug).eq('status', 'published').maybeSingle();
   if (error) throw error;
   return data;
@@ -417,6 +417,18 @@ export async function uploadCardMedia(huntId, clueId, blockId, file) {
   if (error) throw error;
   const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);
   return data.publicUrl;
+}
+
+// Uploads a hunt's cover / index image and returns its public URL. A cache-
+// buster is appended so a re-upload to the same path shows immediately.
+export async function uploadHuntCover(huntId, file) {
+  const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const path = `covers/${huntId}.${ext}`;
+  const { error } = await supabase.storage.from(MEDIA_BUCKET)
+    .upload(path, file, { upsert: true, cacheControl: '3600' });
+  if (error) throw error;
+  const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);
+  return data.publicUrl + '?v=' + Date.now();
 }
 
 /* ------------------------------------------------------------------ */

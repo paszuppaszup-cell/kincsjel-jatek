@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profil — KINCSJEL · Éjjeli Jel</title>
+  <meta name="description" content="A pályáid tematikák szerint, és a térkép, ahol megtalálod őket.">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/theme-styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    .visually-hidden-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+    body { display: flex; justify-content: center; }
+    .screen { width: 100%; max-width: 620px; }
+
+    .greeting { color: var(--parchment); font-size: var(--text-lg); margin: 0 0 var(--space-2); }
+    .greeting strong { color: var(--signal); }
+    .section-title { font-size: var(--text-xl); margin: var(--space-4) 0 var(--space-3); }
+
+    .theme-group { margin-bottom: var(--space-6); }
+    .theme-group__head {
+      display: flex; align-items: center; gap: var(--space-2);
+      margin-bottom: var(--space-3);
+      padding-bottom: var(--space-2);
+      border-bottom: 1px solid var(--signal-dim);
+    }
+    .theme-group__dot { width: 12px; height: 12px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 3px var(--signal-faint); flex: none; }
+    .theme-group__name { font-family: var(--font-display); font-size: var(--text-lg); color: var(--parchment); text-transform: var(--heading-transform); letter-spacing: var(--heading-tracking); }
+
+    .hunt-card__cover { margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-4); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; }
+    .hunt-card__cover img { width: 100%; height: 130px; object-fit: cover; display: block; }
+    .hunt-card__status { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--cipher); margin: 0; }
+    .hunt-card__status.is-done { color: var(--success); }
+
+    .profile-map { width: 100%; height: 320px; border-radius: var(--radius-md); border: 1px solid var(--signal-dim); overflow: hidden; background: var(--void-deep); }
+    .map-note { color: var(--ash); font-size: var(--text-xs); margin: var(--space-2) 0 0; }
+
+    .gate { text-align: center; padding: var(--space-10) var(--space-4); }
+    .gate p { color: var(--parchment-soft); margin: 0 0 var(--space-5); }
+
+    /* leaflet pin + dark popup (shared look with terkep.html) */
+    .kj-pin__dot { width: 16px; height: 16px; border-radius: 50%; background: var(--signal); border: 2px solid var(--void-deep); box-shadow: 0 0 0 3px var(--signal-dim), var(--glow-signal-soft); }
+    .leaflet-popup-content-wrapper { background: var(--void-raised); color: var(--parchment); border: 1px solid var(--signal-dim); border-radius: var(--radius-md); }
+    .leaflet-popup-tip { background: var(--void-raised); border: 1px solid var(--signal-dim); }
+    .leaflet-popup-content { margin: var(--space-4); font-family: var(--font-body); }
+    .leaflet-container a.leaflet-popup-close-button { color: var(--ash); }
+    .kj-pop__cover { width: 100%; height: 96px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: var(--space-2); display: block; }
+    .kj-pop__title { font-family: var(--font-display); font-size: var(--text-lg); margin: 0 0 var(--space-1); color: var(--parchment); }
+    .kj-pop__meta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); margin: 0 0 var(--space-3); }
+    .kj-pop__actions { display: flex; gap: var(--space-2); }
+    .kj-pop__btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem 0.9rem; border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 600; text-decoration: none; background: var(--signal); color: var(--void-deep); }
+    .kj-pop__btn--ghost { background: transparent; color: var(--cipher); border: 1px solid var(--cipher-dim); }
+    .leaflet-control-attribution { background: rgba(10,14,22,0.8); color: var(--ash); }
+    .leaflet-control-attribution a { color: var(--cipher); }
+    .leaflet-bar a { background: var(--void-raised); color: var(--parchment); border-bottom-color: var(--signal-dim); }
+  </style>
+</head>
+<body>
+  <div class="screen">
+
+    <svg class="visually-hidden-sprite" aria-hidden="true">
+      <defs>
+        <symbol id="icon-rune" viewBox="0 0 48 48"><polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M24 16 L24 34 M24 22 L16 14 M24 22 L32 14" stroke="currentColor" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="icon-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M12 6.5 14 12 12 17.5 10 12Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></symbol>
+        <symbol id="icon-map" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14l5.5-2 6 2 5.5-2V4l-5.5 2-6-2Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="1.6" fill="none"/></symbol>
+        <symbol id="icon-trophy" viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M7 6H4.5v1.5A2.5 2.5 0 0 0 7 10M17 6h2.5v1.5A2.5 2.5 0 0 1 17 10M10 13.5V16h4v-2.5M8.5 20h7M12 16v4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="icon-profile" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.2" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5.5 19.5c1.2-3.4 4-5 6.5-5s5.3 1.6 6.5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+      </defs>
+    </svg>
+
+    <header class="topbar">
+      <span class="topbar__brand">Profil</span>
+      <button class="btn btn--secondary" id="logoutBtn" type="button" hidden>Kilépés</button>
+    </header>
+
+    <main class="screen__body">
+      <div class="gate" id="loginGate" hidden>
+        <p>Jelentkezz be, hogy itt lásd a pályáidat tematikák szerint és a térképet.</p>
+        <a class="btn btn--primary" href="index.html">Bejelentkezés</a>
+      </div>
+
+      <div id="profileContent" hidden>
+        <p class="greeting" id="greeting"></p>
+
+        <section aria-labelledby="huntsTitle">
+          <h2 class="section-title" id="huntsTitle">Pályák tematikák szerint</h2>
+          <div id="themeGroups"></div>
+        </section>
+
+        <section aria-labelledby="mapTitle">
+          <h2 class="section-title" id="mapTitle">Hol vannak a pályák</h2>
+          <div class="profile-map" id="profileMap"></div>
+          <p class="map-note" id="mapNote"></p>
+        </section>
+      </div>
+    </main>
+
+    <nav class="tabbar" aria-label="Fő navigáció">
+      <a class="tabbar__item" href="index.html"><svg aria-hidden="true"><use href="#icon-compass"></use></svg>Pályák</a>
+      <a class="tabbar__item" href="terkep.html"><svg aria-hidden="true"><use href="#icon-map"></use></svg>Térkép</a>
+      <a class="tabbar__item" href="ranglista.html"><svg aria-hidden="true"><use href="#icon-trophy"></use></svg>Ranglista</a>
+      <a class="tabbar__item" href="profil.html" aria-current="page"><svg aria-hidden="true"><use href="#icon-profile"></use></svg>Profil</a>
+    </nav>
+
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module">
+    import { currentUser, signOut, listThemes, listPublishedHunts, publicClueCounts,
+             getProgress, solvedCount, isDone, applyThemeStyle, esc } from './js/kincsjel.js';
+    import { renderHuntMap } from './js/hunt-map.js';
+
+    const $ = (id) => document.getElementById(id);
+
+    function minutesLabel(m) {
+      if (!m) return null;
+      if (m >= 60) { const h = m / 60; return 'kb. ' + (Number.isInteger(h) ? h : String(h).replace('.', ',')) + ' óra'; }
+      return 'kb. ' + m + ' perc';
+    }
+
+    function huntCard(h, count) {
+      const total = count || 0;
+      const solved = solvedCount(h.slug);
+      const done = isDone(h.slug);
+      const started = !!getProgress(h.slug).startedAt;
+      const status = done ? 'Teljesítve ✓' : (solved > 0 ? `${solved}/${total} jel megfejtve` : `${total} jel`);
+      const cta = done ? 'Újrajátszom' : (started ? 'Folytatom' : 'Kezdem');
+      const meta = [h.location_label, minutesLabel(h.estimated_minutes), h.difficulty].filter(Boolean).map(esc).join(' · ');
+      const cover = h.cover_url ? `<div class="hunt-card__cover"><img src="${esc(h.cover_url)}" alt=""></div>` : '';
+      return `<article class="hunt-card card card--raised">
+        ${cover}
+        <p class="hunt-card__status ${done ? 'is-done' : ''}">${status}</p>
+        <h3 class="hunt-card__title">${esc(h.title)}</h3>
+        <p class="hunt-card__meta">${meta}</p>
+        <p class="hunt-card__desc">${esc(h.summary || '')}</p>
+        <a class="btn btn--primary btn--block" href="app/aktiv-vadaszat.html?hunt=${encodeURIComponent(h.slug)}">${cta}</a>
+      </article>`;
+    }
+
+    function renderGroups(hunts, themes, counts) {
+      const wrap = $('themeGroups');
+      if (!hunts.length) { wrap.innerHTML = '<p class="map-note">Még nincs elérhető pálya.</p>'; return; }
+
+      // group hunts by theme slug, preserving theme sort order, "no theme" last
+      const groups = new Map();
+      for (const h of hunts) {
+        const key = h.theme?.slug || '__none';
+        if (!groups.has(key)) groups.set(key, { theme: h.theme || null, hunts: [] });
+        groups.get(key).hunts.push(h);
+      }
+      const order = themes.map((t) => t.slug).filter((s) => groups.has(s));
+      for (const key of groups.keys()) if (!order.includes(key)) order.push(key);
+
+      wrap.innerHTML = '';
+      for (const key of order) {
+        const g = groups.get(key);
+        const name = g.theme?.name || 'Egyéb pályák';
+        const group = document.createElement('div');
+        group.className = 'theme-group';
+        group.innerHTML = `
+          <div class="theme-group__head">
+            <span class="theme-group__dot" aria-hidden="true"></span>
+            <span class="theme-group__name">${esc(name)}</span>
+          </div>
+          <div class="hunt-grid">${g.hunts.map((h) => huntCard(h, counts[h.id])).join('')}</div>`;
+        // tint this group's cards with the theme's own design system
+        if (g.theme) applyThemeStyle(group, g.theme);
+        wrap.appendChild(group);
+      }
+    }
+
+    async function initProfile(user) {
+      $('greeting').innerHTML = `Üdv, <strong>${esc(user.user_metadata?.display_name || user.email)}</strong>!`;
+      $('logoutBtn').hidden = false;
+      $('logoutBtn').addEventListener('click', async () => { await signOut(); location.href = 'index.html'; });
+
+      let themes = [], hunts = [], counts = {};
+      try {
+        [themes, hunts, counts] = await Promise.all([listThemes(), listPublishedHunts(), publicClueCounts()]);
+      } catch (err) { console.error(err); }
+
+      renderGroups(hunts, themes, counts);
+
+      const { locatedCount, total } = renderHuntMap($('profileMap'), hunts);
+      const missing = total - locatedCount;
+      $('mapNote').textContent = locatedCount
+        ? (missing > 0 ? `${missing} pályához még nincs térképi helyszín.` : 'Koppints egy jelre a részletekért.')
+        : 'Egyetlen pályához sincs még térképi helyszín megadva.';
+    }
+
+    async function main() {
+      let user = null;
+      try { user = await currentUser(); } catch (err) { console.error(err); }
+      if (!user) { $('loginGate').hidden = false; return; }
+      $('profileContent').hidden = false;
+      await initProfile(user);
+    }
+    main();
+  </script>
+</body>
+</html>

@@ -181,10 +181,19 @@
     .theme-row__name { font-size: var(--text-sm); font-weight: 600; }
     .theme-row__slug { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); }
     .theme-row select { min-height: 38px; padding: 0.4rem 0.6rem; }
-    .theme-manager__new { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--signal-dim); }
     .theme-manager__row { display: flex; gap: var(--space-3); flex-wrap: wrap; }
     .theme-manager__row .field { flex: 1; min-width: 140px; margin: 0; }
     @media (max-width: 560px) { .theme-row { grid-template-columns: auto 1fr; } .theme-row__actions { grid-column: 1 / -1; justify-self: end; } }
+
+    /* theme editor (custom colors) */
+    .theme-editor { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--signal-dim); }
+    .theme-editor__colors { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+    .theme-editor__colors .field { flex: 1; min-width: 110px; margin: 0; }
+    .color-input { width: 100%; height: 44px; padding: 4px; background: var(--void-deep); border: 1px solid var(--signal-dim); border-radius: var(--radius-sm); cursor: pointer; }
+    .theme-editor__actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+    .theme-editor__preview { display: flex; flex-direction: column; gap: var(--space-2); }
+    .theme-preview-mini.screen { min-height: 0; border-radius: var(--radius-md); padding: var(--space-4); border: 1px solid var(--signal-dim); }
+    .theme-row__edit { white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -389,35 +398,83 @@
         <h2 id="themeManagerTitle" style="font-size:var(--text-xl);">Tematikák és design rendszerek</h2>
         <button type="button" class="btn btn--ghost" id="closeThemeManagerBtn" aria-label="Bezárás">✕</button>
       </div>
-      <p class="field__helper">Minden tematika saját design rendszert kaphat (színek, betűkép, sarok­lekerekítés, háttér) — a hozzá tartozó összes pálya ezzel jelenik meg.</p>
+      <p class="field__helper">Minden tematikának saját megjelenése lehet — színek, betűkép, sarkok, háttér. A hozzá tartozó összes pálya ezzel jelenik meg.</p>
 
       <div id="themeManagerList" class="theme-manager__list"></div>
+      <button type="button" class="btn btn--secondary btn--block" id="newThemeBtn">+ Új téma létrehozása</button>
 
-      <form id="newThemeForm" class="theme-manager__new">
-        <h3 style="font-size:var(--text-base); margin:0;">+ Új tematika</h3>
+      <!-- custom theme editor (create / edit) -->
+      <form id="themeEditor" class="theme-editor" hidden>
+        <h3 id="themeEditorTitle" style="font-size:var(--text-lg); margin:0;">Új téma</h3>
+
         <div class="theme-manager__row">
           <div class="field">
-            <label class="field__label" for="ntName">Név</label>
-            <input class="field__input" type="text" id="ntName" required>
+            <label class="field__label" for="teName">Név</label>
+            <input class="field__input" type="text" id="teName" required>
           </div>
           <div class="field">
-            <label class="field__label" for="ntSlug">Azonosító (slug)</label>
-            <input class="field__input" type="text" id="ntSlug" pattern="[a-z0-9\-]+" required>
-          </div>
-          <div class="field">
-            <label class="field__label" for="ntStyle">Design rendszer</label>
-            <select class="field__input" id="ntStyle"></select>
+            <label class="field__label" for="teSlug">Azonosító (slug)</label>
+            <input class="field__input" type="text" id="teSlug" pattern="[a-z0-9\-]+" required>
           </div>
         </div>
-        <button type="submit" class="btn btn--primary">Tematika létrehozása</button>
-        <span class="save-note" id="newThemeNote"></span>
+
+        <div class="field">
+          <label class="field__label" for="teBase">Kiindulási stílus</label>
+          <select class="field__input" id="teBase"></select>
+          <p class="field__helper">Válassz egy kész alapot, majd szabd testre a színeket és a betűtípust lent.</p>
+        </div>
+
+        <div class="theme-editor__colors">
+          <div class="field">
+            <label class="field__label" for="teAccent">Fő szín</label>
+            <input type="color" class="color-input" id="teAccent">
+          </div>
+          <div class="field">
+            <label class="field__label" for="teSecondary">Kiemelő szín</label>
+            <input type="color" class="color-input" id="teSecondary">
+          </div>
+          <div class="field">
+            <label class="field__label" for="teBackground">Háttér</label>
+            <input type="color" class="color-input" id="teBackground">
+          </div>
+        </div>
+
+        <div class="theme-manager__row">
+          <div class="field">
+            <label class="field__label" for="teCorners">Sarkok</label>
+            <select class="field__input" id="teCorners"></select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="teFont">Címsor betűtípus</label>
+            <select class="field__input" id="teFont"></select>
+          </div>
+        </div>
+
+        <div class="theme-editor__preview">
+          <span class="field__label">Előnézet</span>
+          <div class="screen theme-preview-mini" id="themePreviewMini">
+            <div class="card card--raised">
+              <span class="badge badge--cipher">Tematika</span>
+              <h3 style="margin:var(--space-2) 0 var(--space-3);">Példa cím</h3>
+              <p class="block--text">Így fog kinézni egy pálya ezzel a témával.</p>
+              <button type="button" class="btn btn--primary btn--block" style="margin-top:var(--space-3);" tabindex="-1">Gomb</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="theme-editor__actions">
+          <button type="submit" class="btn btn--primary">Téma mentése</button>
+          <button type="button" class="btn btn--ghost" id="cancelThemeEditBtn">Mégse</button>
+          <span class="save-note" id="themeEditNote"></span>
+        </div>
       </form>
     </div>
   </div>
 
   <script type="module">
     import { supabase, signIn, signUp, signOut, currentUser, isAdmin, esc, uploadCardMedia,
-             THEME_STYLES, listThemesAdmin, saveTheme, deleteTheme }
+             THEME_STYLES, THEME_CORNERS, THEME_FONTS, applyThemeStyle,
+             listThemesAdmin, saveTheme, deleteTheme }
       from './js/kincsjel.js';
     import { renderBlockStream } from './js/card-render.js';
 
@@ -495,7 +552,6 @@
 
     function themeBySlug(slug) { return themes.find((t) => t.slug === slug); }
     function themeById(id) { return themes.find((t) => t.id === id); }
-    function presetForThemeSlug(slug) { return themeBySlug(slug)?.style_preset || 'jelzofeny'; }
 
     function renderThemeSelect() {
       const current = $('fTheme').value;
@@ -507,7 +563,7 @@
     async function initAdmin() {
       themes = await listThemesAdmin();
       renderThemeSelect();
-      renderThemeManagerStyleOptions();
+      initThemeEditorOptions();
       await loadHunts();
     }
 
@@ -598,52 +654,49 @@
 
     $('fTheme').addEventListener('change', applyPreviewThemeStyle);
     function applyPreviewThemeStyle() {
-      $('previewScreen').dataset.style = presetForThemeSlug($('fTheme').value);
+      applyThemeStyle($('previewScreen'), themeBySlug($('fTheme').value));
     }
 
-    /* ---------------- theme manager (tematikák és design rendszerek) ---------------- */
+    /* ---------------- theme manager (tematikák és saját design) ---------------- */
 
-    function renderThemeManagerStyleOptions() {
-      const opts = THEME_STYLES.map((s) => `<option value="${esc(s.slug)}">${esc(s.name)}</option>`).join('');
-      $('ntStyle').innerHTML = opts;
+    // resolve a theme's showable accent (custom colors win, else its preset's)
+    function themeAccent(t) {
+      if (t?.style_vars?.accent) return t.style_vars.accent;
+      return (THEME_STYLES.find((s) => s.slug === t?.style_preset) || THEME_STYLES[0]).accent;
+    }
+
+    function initThemeEditorOptions() {
+      $('teBase').innerHTML = THEME_STYLES.map((s) => `<option value="${esc(s.slug)}">${esc(s.name)}</option>`).join('');
+      $('teCorners').innerHTML = THEME_CORNERS.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join('');
+      $('teFont').innerHTML = THEME_FONTS.map((f) => `<option value="${esc(f.slug)}">${esc(f.name)}</option>`).join('');
     }
 
     function renderThemeManagerList() {
       const el = $('themeManagerList');
-      if (!themes.length) { el.innerHTML = '<p class="empty-hint">Még nincs tematika.</p>'; return; }
+      if (!themes.length) { el.innerHTML = '<p class="empty-hint">Még nincs tematika. Hozz létre egyet lent.</p>'; return; }
       el.innerHTML = themes.map((t) => `
         <div class="theme-row" data-id="${t.id}">
-          <span class="style-swatch" data-style="${esc(t.style_preset)}" aria-hidden="true"></span>
+          <span class="style-swatch" style="background:${esc(themeAccent(t))}; box-shadow:0 0 0 3px ${esc(themeAccent(t))}22;" aria-hidden="true"></span>
           <span class="theme-row__names">
             <span class="theme-row__name">${esc(t.name)}</span>
-            <span class="theme-row__slug">${esc(t.slug)}</span>
+            <span class="theme-row__slug">${esc(t.slug)}${t.style_vars ? ' · egyéni' : ' · ' + esc((THEME_STYLES.find((s) => s.slug === t.style_preset) || {}).name || t.style_preset)}</span>
           </span>
-          <select class="field__input theme-row__style" aria-label="Design rendszer — ${esc(t.name)}">
-            ${THEME_STYLES.map((s) => `<option value="${esc(s.slug)}" ${s.slug === t.style_preset ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
-          </select>
+          <button type="button" class="btn btn--secondary theme-row__edit">Szerkesztés</button>
           <span class="theme-row__actions">
-            <button type="button" class="btn btn--danger theme-row__delete" title="Tematika törlése">✕</button>
+            <button type="button" class="btn btn--danger theme-row__delete" title="Téma törlése">✕</button>
           </span>
         </div>`).join('');
 
       el.querySelectorAll('.theme-row').forEach((row) => {
         const id = row.dataset.id;
-        row.querySelector('.theme-row__style').addEventListener('change', async (e) => {
-          const theme = themes.find((t) => t.id === id);
-          try {
-            await saveTheme({ id, name: theme.name, slug: theme.slug, style_preset: e.target.value });
-            theme.style_preset = e.target.value;
-            row.querySelector('.style-swatch').dataset.style = e.target.value;
-            renderHuntList();
-            applyPreviewThemeStyle();
-          } catch (err) { alert('Hiba: ' + err.message); }
-        });
+        row.querySelector('.theme-row__edit').addEventListener('click', () => openThemeEditor(themeById(id)));
         row.querySelector('.theme-row__delete').addEventListener('click', async () => {
-          const theme = themes.find((t) => t.id === id);
-          if (!confirm(`Biztosan törlöd a(z) "${theme.name}" tematikát? A hozzá tartozó pályák megmaradnak, csak tematika nélkül.`)) return;
+          const theme = themeById(id);
+          if (!confirm(`Biztosan törlöd a(z) "${theme.name}" témát? A hozzá tartozó pályák megmaradnak, csak téma nélkül.`)) return;
           try {
             await deleteTheme(id);
             themes = themes.filter((t) => t.id !== id);
+            if (editingThemeId === id) closeThemeEditor();
             renderThemeManagerList();
             renderThemeSelect();
             renderHuntList();
@@ -653,8 +706,98 @@
       });
     }
 
+    /* ----- the custom theme editor ----- */
+    let editingThemeId = null;   // null while creating a brand-new theme
+
+    function fillEditorFromStyle(sv) {
+      $('teAccent').value = sv.accent || '#E8A23C';
+      $('teSecondary').value = sv.secondary || '#2FA6A0';
+      $('teBackground').value = sv.background || '#0A0E16';
+      $('teCorners').value = sv.corners || 'lagy';
+      $('teFont').value = sv.font || 'serif';
+      updateThemeMiniPreview();
+    }
+
+    function openThemeEditor(theme) {
+      editingThemeId = theme?.id || null;
+      $('themeEditorTitle').textContent = theme ? 'Téma szerkesztése' : 'Új téma';
+      $('teName').value = theme?.name || '';
+      $('teSlug').value = theme?.slug || '';
+      $('teSlug').dataset.touched = theme ? '1' : '';
+      const base = theme?.style_preset || 'jelzofeny';
+      $('teBase').value = THEME_STYLES.some((s) => s.slug === base) ? base : 'jelzofeny';
+      // start from the theme's custom colors if it has them, else from its preset's palette
+      const preset = THEME_STYLES.find((s) => s.slug === $('teBase').value) || THEME_STYLES[0];
+      fillEditorFromStyle(theme?.style_vars || preset);
+      $('themeEditNote').textContent = '';
+      $('themeEditor').hidden = false;
+      $('newThemeBtn').hidden = true;
+      $('themeEditor').scrollIntoView({ block: 'nearest' });
+      $('teName').focus();
+    }
+    function closeThemeEditor() {
+      $('themeEditor').hidden = true;
+      $('newThemeBtn').hidden = false;
+      editingThemeId = null;
+    }
+
+    function readEditorStyleVars() {
+      return {
+        accent: $('teAccent').value,
+        secondary: $('teSecondary').value,
+        background: $('teBackground').value,
+        corners: $('teCorners').value,
+        font: $('teFont').value,
+      };
+    }
+    function updateThemeMiniPreview() {
+      applyThemeStyle($('themePreviewMini'), { style_preset: $('teBase').value, style_vars: readEditorStyleVars() });
+    }
+
+    // when a base preset is picked, refill the color/corner/font controls from it
+    $('teBase').addEventListener('change', () => {
+      const preset = THEME_STYLES.find((s) => s.slug === $('teBase').value) || THEME_STYLES[0];
+      fillEditorFromStyle(preset);
+    });
+    ['teAccent', 'teSecondary', 'teBackground', 'teCorners', 'teFont'].forEach((id) =>
+      $(id).addEventListener('input', updateThemeMiniPreview));
+
+    $('teName').addEventListener('input', () => {
+      if (!$('teSlug').dataset.touched) $('teSlug').value = slugify($('teName').value);
+    });
+    $('teSlug').addEventListener('input', () => { $('teSlug').dataset.touched = '1'; });
+    $('newThemeBtn').addEventListener('click', () => openThemeEditor(null));
+    $('cancelThemeEditBtn').addEventListener('click', closeThemeEditor);
+
+    $('themeEditor').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = $('teName').value.trim();
+      const slug = $('teSlug').value.trim();
+      if (!name || !slug) return;
+      const payload = {
+        id: editingThemeId || undefined,
+        name, slug,
+        style_preset: $('teBase').value,
+        style_vars: readEditorStyleVars(),
+        sort: editingThemeId ? undefined : themes.length,
+      };
+      try {
+        await saveTheme(payload);
+        themes = await listThemesAdmin();
+        renderThemeManagerList();
+        renderThemeSelect();
+        renderHuntList();
+        applyPreviewThemeStyle();
+        closeThemeEditor();
+      } catch (err) {
+        $('themeEditNote').textContent = 'Hiba: ' + err.message;
+        $('themeEditNote').className = 'save-note err';
+      }
+    });
+
     function openThemeManager() {
       renderThemeManagerList();
+      closeThemeEditor();
       $('themeScrim').classList.add('is-open');
       $('themeScrim').setAttribute('aria-hidden', 'false');
       document.addEventListener('keydown', onThemeManagerKeydown);
@@ -669,28 +812,6 @@
     $('manageThemesBtn').addEventListener('click', openThemeManager);
     $('closeThemeManagerBtn').addEventListener('click', closeThemeManager);
     $('themeScrim').addEventListener('click', (e) => { if (e.target === $('themeScrim')) closeThemeManager(); });
-
-    $('ntName').addEventListener('input', () => {
-      if (!$('ntSlug').dataset.touched) $('ntSlug').value = slugify($('ntName').value);
-    });
-    $('ntSlug').addEventListener('input', () => { $('ntSlug').dataset.touched = '1'; });
-
-    $('newThemeForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const name = $('ntName').value.trim();
-      const slug = $('ntSlug').value.trim();
-      if (!name || !slug) return;
-      try {
-        await saveTheme({ name, slug, style_preset: $('ntStyle').value, sort: themes.length });
-        themes = await listThemesAdmin();
-        renderThemeManagerList();
-        renderThemeSelect();
-        $('ntName').value = ''; $('ntSlug').value = ''; delete $('ntSlug').dataset.touched;
-        $('newThemeNote').textContent = 'Tematika létrehozva.'; $('newThemeNote').className = 'save-note ok';
-      } catch (err) {
-        $('newThemeNote').textContent = 'Hiba: ' + err.message; $('newThemeNote').className = 'save-note err';
-      }
-    });
 
     function note(text, kind) {
       const el = $('huntNote');

@@ -12,16 +12,99 @@ export const SUPABASE_KEY = 'sb_publishable_Krhg6Ibgmb6ZhkIZywf-Ag_3tTgoP4R';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// Curated per-theme design systems (see styles/theme-styles.css). A theme's
-// `style_preset` picks one of these — admins choose from this fixed list
-// rather than raw colors, so every combination stays legible and on-brand.
+// Curated per-theme design-system presets (see styles/theme-styles.css).
+// A theme's `style_preset` names one of these — it renders purely from the
+// CSS in theme-styles.css. Each preset also carries its base colors/corner/
+// font here so the admin "custom theme" editor can use it as a starting
+// point that the admin then fine-tunes.
 export const THEME_STYLES = [
-  { slug: 'jelzofeny', name: 'Jelzőfény (alap)' },
-  { slug: 'erdo', name: 'Erdei ösvény' },
-  { slug: 'varos', name: 'Városi neon' },
-  { slug: 'tenger', name: 'Tengerparti' },
-  { slug: 'kripta', name: 'Ódon kripta' },
+  { slug: 'jelzofeny', name: 'Jelzőfény (alap)', accent: '#E8A23C', secondary: '#2FA6A0', background: '#0A0E16', corners: 'lagy', font: 'serif' },
+  { slug: 'erdo',      name: 'Erdei ösvény',     accent: '#8CC152', secondary: '#E0B24D', background: '#0A100A', corners: 'kerek', font: 'serif' },
+  { slug: 'varos',     name: 'Városi neon',      accent: '#FF3E88', secondary: '#29E0E8', background: '#07080D', corners: 'eles',  font: 'mono' },
+  { slug: 'tenger',    name: 'Tengerparti',      accent: '#3FB6D6', secondary: '#E8C15C', background: '#070D12', corners: 'lagy',  font: 'serif' },
+  { slug: 'kripta',    name: 'Ódon kripta',      accent: '#C1443F', secondary: '#C9A24B', background: '#0B0808', corners: 'eles',  font: 'cinzel' },
 ];
+
+// Corner and heading-font vocabularies a custom theme can choose from. Kept
+// as a small fixed set (rather than free CSS) so every combination stays
+// legible and on-brand.
+export const THEME_CORNERS = [
+  { slug: 'eles',  name: 'Éles',  sm: '0px', md: '2px',  sheet: '10px' },
+  { slug: 'lagy',  name: 'Lágy',  sm: '4px', md: '9px',  sheet: '26px' },
+  { slug: 'kerek', name: 'Kerek', sm: '8px', md: '16px', sheet: '32px' },
+];
+export const THEME_FONTS = [
+  { slug: 'serif',  name: 'Klasszikus (Cormorant)', family: "'Cormorant SC', serif",     transform: 'none',      tracking: '0.015em' },
+  { slug: 'cinzel', name: 'Gótikus (Cinzel)',        family: "'Cinzel', serif",           transform: 'uppercase', tracking: '0.05em' },
+  { slug: 'mono',   name: 'Technikai (mono)',        family: "'IBM Plex Mono', monospace", transform: 'uppercase', tracking: '0.08em' },
+  { slug: 'sans',   name: 'Modern (sans)',           family: "'IBM Plex Sans', sans-serif", transform: 'none',     tracking: '0.01em' },
+];
+
+/* -------- small color math for deriving a full token set from a few picks -------- */
+function hexToRgb(hex) {
+  let h = String(hex || '').replace('#', '').trim();
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  if (h.length !== 6 || /[^0-9a-fA-F]/.test(h)) return { r: 0, g: 0, b: 0 };
+  const n = parseInt(h, 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function toHex({ r, g, b }) {
+  return '#' + [r, g, b].map((c) => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0')).join('');
+}
+function rgba(hex, a) { const { r, g, b } = hexToRgb(hex); return `rgba(${r}, ${g}, ${b}, ${a})`; }
+function lighten(hex, amt) { const { r, g, b } = hexToRgb(hex); return toHex({ r: r + (255 - r) * amt, g: g + (255 - g) * amt, b: b + (255 - b) * amt }); }
+
+// Turns a compact custom-theme description {accent, secondary, background,
+// corners, font} into the full set of CSS custom-property overrides that
+// tokens.css/components.css read. Returned as a plain prop->value map.
+export function computeThemeVars(sv) {
+  if (!sv || !sv.accent) return {};
+  const corner = THEME_CORNERS.find((c) => c.slug === sv.corners) || THEME_CORNERS[1];
+  const font = THEME_FONTS.find((f) => f.slug === sv.font) || THEME_FONTS[0];
+  const bg = sv.background || '#0A0E16';
+  return {
+    '--signal': sv.accent,
+    '--signal-strong': lighten(sv.accent, 0.18),
+    '--signal-dim': rgba(sv.accent, 0.35),
+    '--signal-faint': rgba(sv.accent, 0.08),
+    '--cipher': sv.secondary || sv.accent,
+    '--cipher-dim': rgba(sv.secondary || sv.accent, 0.35),
+    '--void': lighten(bg, 0.03),
+    '--void-deep': bg,
+    '--void-raised': lighten(bg, 0.07),
+    '--radius-sm': corner.sm,
+    '--radius-md': corner.md,
+    '--radius-sheet': corner.sheet,
+    '--font-display': font.family,
+    '--heading-transform': font.transform,
+    '--heading-tracking': font.tracking,
+    '--glow-signal': `0 0 22px ${rgba(sv.accent, 0.5)}`,
+    '--glow-signal-soft': `0 0 14px ${rgba(sv.accent, 0.32)}`,
+    '--glow-cipher': `0 0 18px ${rgba(sv.secondary || sv.accent, 0.42)}`,
+  };
+}
+
+// The inline props applyThemeStyle may set — used to fully clear a previous
+// theme before applying a new one, so no stale override leaks across.
+const THEME_VAR_KEYS = Object.keys(computeThemeVars({ accent: '#000000' }));
+
+// Applies a theme's look to an element: sets the preset class via data-style,
+// and, if the theme has custom style_vars, layers the derived token overrides
+// (plus a matching screen backdrop) inline so they win over the preset.
+export function applyThemeStyle(el, theme) {
+  if (!el) return;
+  el.dataset.style = theme?.style_preset || 'jelzofeny';
+  THEME_VAR_KEYS.forEach((k) => el.style.removeProperty(k));
+  el.style.removeProperty('background');
+  const sv = theme?.style_vars;
+  if (sv && sv.accent) {
+    const vars = computeThemeVars(sv);
+    for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
+    if (el.classList.contains('screen')) {
+      el.style.background = `radial-gradient(120% 70% at 50% -10%, ${lighten(sv.background || '#0A0E16', 0.1)} 0%, ${sv.background || '#0A0E16'} 60%)`;
+    }
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Public reads (players)                                              */
@@ -29,7 +112,7 @@ export const THEME_STYLES = [
 
 export async function listThemes() {
   const { data, error } = await supabase
-    .from('themes').select('slug,name,sort,style_preset').order('sort');
+    .from('themes').select('slug,name,sort,style_preset,style_vars').order('sort');
   if (error) throw error;
   return data;
 }
@@ -37,7 +120,7 @@ export async function listThemes() {
 export async function listPublishedHunts() {
   const { data, error } = await supabase
     .from('hunts')
-    .select('id,slug,title,summary,difficulty,estimated_minutes,location_label,sort,theme:themes(slug,name,style_preset)')
+    .select('id,slug,title,summary,difficulty,estimated_minutes,location_label,sort,theme:themes(slug,name,style_preset,style_vars)')
     .eq('status', 'published')
     .order('sort');
   if (error) throw error;
@@ -47,7 +130,7 @@ export async function listPublishedHunts() {
 export async function getPublishedHunt(slug) {
   const { data, error } = await supabase
     .from('hunts')
-    .select('id,slug,title,summary,intro_legend,difficulty,estimated_minutes,location_label,theme:themes(slug,name,style_preset)')
+    .select('id,slug,title,summary,intro_legend,difficulty,estimated_minutes,location_label,theme:themes(slug,name,style_preset,style_vars)')
     .eq('slug', slug).eq('status', 'published').maybeSingle();
   if (error) throw error;
   return data;
@@ -187,17 +270,22 @@ export async function isAdmin() {
 /* the theme's hunts render with)                                       */
 /* ------------------------------------------------------------------ */
 
-// Full theme rows for the admin UI (id + style_preset, unlike listThemes()).
+// Full theme rows for the admin UI (id + style_preset + style_vars).
 export async function listThemesAdmin() {
   const { data, error } = await supabase
-    .from('themes').select('id,slug,name,sort,style_preset').order('sort');
+    .from('themes').select('id,slug,name,sort,style_preset,style_vars').order('sort');
   if (error) throw error;
   return data;
 }
 
 // Creates a new theme when `theme.id` is absent, otherwise updates it.
 export async function saveTheme(theme) {
-  const row = { name: theme.name, slug: theme.slug, style_preset: theme.style_preset };
+  const row = {
+    name: theme.name,
+    slug: theme.slug,
+    style_preset: theme.style_preset,
+    style_vars: theme.style_vars ?? null,
+  };
   if (theme.id) {
     const { error } = await supabase.from('themes').update(row).eq('id', theme.id);
     if (error) throw error;

@@ -161,7 +161,7 @@
   </div>
 
   <script type="module">
-    import { getPublishedHunt, getProgress, solvedCount, elapsedLabel, esc } from '../js/kincsjel.js';
+    import { getPublishedHunt, getProgress, solvedCount, elapsedLabel, esc, applyThemeStyle } from '../js/kincsjel.js';
 
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(location.search);
@@ -182,7 +182,7 @@
     async function main() {
       let hunt = null;
       try { if (slug) hunt = await getPublishedHunt(slug); } catch (e) { console.error(e); }
-      document.querySelector('.screen').dataset.style = hunt?.theme?.style_preset || 'jelzofeny';
+      applyThemeStyle(document.querySelector('.screen'), hunt?.theme);
 
       const solved = slug ? solvedCount(slug) : (pos || 0);
       const tot = total || (hunt ? undefined : 0);

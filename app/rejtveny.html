@@ -165,7 +165,7 @@
 
   <script type="module">
     import { getPublishedHunt, getPublicClues, checkAnswer, markSolved,
-             setCurrent, markDone, addHint, ensureStarted, esc } from '../js/kincsjel.js';
+             setCurrent, markDone, addHint, ensureStarted, esc, applyThemeStyle } from '../js/kincsjel.js';
     import { renderBlockStream } from '../js/card-render.js';
 
     const $ = (id) => document.getElementById(id);
@@ -243,7 +243,7 @@
         clues = await getPublicClues(hunt.id);
       } catch (err) { console.error(err); fail('A rejtvény betöltése nem sikerült.'); return; }
 
-      document.querySelector('.screen').dataset.style = hunt.theme?.style_preset || 'jelzofeny';
+      applyThemeStyle(document.querySelector('.screen'), hunt.theme);
       total = clues.length;
       currentClue = clues.find((c) => c.position === pos);
       if (!currentClue) { fail('Ez a jel nem található ezen a pályán.'); return; }

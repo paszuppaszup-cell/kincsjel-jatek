@@ -509,7 +509,7 @@
   </script>
 
   <script type="module">
-    import { listThemes, listPublishedHunts, publicClueCounts, esc,
+    import { listThemes, listPublishedHunts, publicClueCounts, esc, applyThemeStyle,
              signIn, signUp, signOut, currentUser } from './js/kincsjel.js';
 
     /* ---------- Pályák: load themes + published hunts ---------- */
@@ -566,6 +566,8 @@
           return;
         }
         grid.innerHTML = hunts.map((h) => card(h, counts[h.id])).join('');
+        // layer each card's theme look (custom style_vars win over the preset class)
+        grid.querySelectorAll('.hunt-card').forEach((el, i) => applyThemeStyle(el, hunts[i]?.theme));
 
         // filter
         const chips = filter.querySelectorAll('.theme-chip');

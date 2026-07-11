@@ -134,7 +134,7 @@
 
   <script type="module">
     import { getPublishedHunt, getPublicClues, getProgress, ensureStarted,
-             getCurrent, isDone, solvedCount, elapsedLabel, esc } from '../js/kincsjel.js';
+             getCurrent, isDone, solvedCount, elapsedLabel, esc, applyThemeStyle } from '../js/kincsjel.js';
 
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(location.search);
@@ -193,7 +193,7 @@
         clues = await getPublicClues(hunt.id);
       } catch (err) { console.error(err); fail('A pálya betöltése nem sikerült.'); return; }
 
-      document.querySelector('.screen').dataset.style = hunt.theme?.style_preset || 'jelzofeny';
+      applyThemeStyle(document.querySelector('.screen'), hunt.theme);
       if (!clues.length) { fail('Ehhez a pályához még nincsenek nyomok.'); return; }
 
       ensureStarted(slug);

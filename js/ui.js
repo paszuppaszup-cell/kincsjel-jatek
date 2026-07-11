@@ -55,6 +55,15 @@ export function progressView(solved, total, done) {
   </div>`;
 }
 
+/* ---------- star rating (read-only display) ---------- */
+export function starDisplay(avg, count) {
+  if (!count) return `<span class="stars stars--empty">Még nincs értékelve</span>`;
+  const full = Math.round(avg);
+  const stars = Array.from({ length: 5 }, (_, i) =>
+    `<span class="star ${i < full ? 'is-on' : ''}" aria-hidden="true">★</span>`).join('');
+  return `<span class="stars">${stars}<span class="stars__num">${avg.toFixed(1)} (${count})</span></span>`;
+}
+
 /* ---------- share ---------- */
 // Shares a hunt via the Web Share API, falling back to copying the link.
 export async function shareHunt(hunt) {

@@ -130,7 +130,7 @@ export async function listPublishedHunts() {
 export async function getPublishedHunt(slug) {
   const { data, error } = await supabase
     .from('hunts')
-    .select('id,slug,title,summary,intro_legend,difficulty,estimated_minutes,location_label,cover_url,theme:themes(slug,name,style_preset,style_vars)')
+    .select('id,slug,title,summary,intro_legend,difficulty,estimated_minutes,location_label,lat,lng,cover_url,theme:themes(slug,name,style_preset,style_vars)')
     .eq('slug', slug).eq('status', 'published').maybeSingle();
   if (error) throw error;
   return data;
@@ -341,6 +341,64 @@ export async function submitResult(huntSlug, elapsedSeconds, hints, wrong) {
     console.warn('submitResult failed', err);
     return null;
   }
+}
+
+/* ---- ratings ---- */
+
+// Submits/updates the current player's 1-5 star rating for a hunt.
+export async function rateHunt(huntSlug, stars) {
+  const { data } = await supabase.auth.getUser();
+  if (!data?.user) return false;
+  const { error } = await supabase.rpc('rate_hunt', { p_hunt_slug: huntSlug, p_stars: stars });
+  if (error) throw error;
+  return true;
+}
+
+// The current player's own rating for a hunt (1-5), or null.
+export async function getMyRating(huntSlug) {
+  const { data } = await supabase.auth.getUser();
+  if (!data?.user) return null;
+  const { data: rows, error } = await supabase
+    .from('hunt_ratings').select('stars').eq('hunt_slug', huntSlug).maybeSingle();
+  if (error) return null;
+  return rows?.stars ?? null;
+}
+
+// Average + count per hunt: { [slug]: { avg, count } }.
+export async function listRatingStats() {
+  const { data, error } = await supabase
+    .from('hunt_rating_stats').select('hunt_slug,avg_stars,rating_count');
+  if (error) throw error;
+  const out = {};
+  for (const r of data || []) out[r.hunt_slug] = { avg: Number(r.avg_stars), count: r.rating_count };
+  return out;
+}
+
+/* ---- favourites (per browser, no login needed) ---- */
+
+const FAV_KEY = 'kincsjel:favorites';
+export function listFavorites() {
+  try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch { return []; }
+}
+export function isFavorite(slug) { return listFavorites().includes(slug); }
+export function toggleFavorite(slug) {
+  const favs = new Set(listFavorites());
+  favs.has(slug) ? favs.delete(slug) : favs.add(slug);
+  localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
+  return favs.has(slug);
+}
+
+// Hunt slugs the player has started, most recent first.
+export function recentlyPlayedSlugs(limit = 6) {
+  const rows = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k || k.indexOf('kincsjel:progress:') !== 0) continue;
+    let p; try { p = JSON.parse(localStorage.getItem(k)); } catch { continue; }
+    if (!p || !p.startedAt) continue;
+    rows.push({ slug: k.slice('kincsjel:progress:'.length), t: p.startedAt });
+  }
+  return rows.sort((a, b) => b.t - a.t).slice(0, limit).map((r) => r.slug);
 }
 
 // Public leaderboard rows, best score first. Pass a hunt slug to scope it to

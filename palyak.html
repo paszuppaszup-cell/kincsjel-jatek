@@ -48,7 +48,10 @@
     .hunt-card__actions .btn { flex: 1; padding-left: 0.6rem; padding-right: 0.6rem; }
     .hunt-card__share { flex: 0 0 auto !important; font-size: var(--text-lg); line-height: 1; }
     .hunt-card__title { margin-bottom: var(--space-1); }
+    .hunt-card__stars { display: block; margin: var(--space-1) 0; }
     .hunt-card .hunt-progress { margin: var(--space-2) 0; }
+    .pd-special { margin-bottom: var(--space-5); }
+    .pd-special .section-title { margin-bottom: var(--space-3); }
 
     .rail-empty { color: var(--ash); font-size: var(--text-sm); }
 
@@ -104,6 +107,8 @@
 
       <div class="continue-bar" id="continueBar" hidden></div>
 
+      <div id="specialRows"></div>
+
       <section aria-labelledby="huntsTitle">
         <h2 class="section-title" id="huntsTitle">Pályák tematikák szerint</h2>
         <div id="themeGroups">
@@ -133,9 +138,10 @@
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module">
     import { currentUser, signOut, setUsername, listThemes, listPublishedHunts, publicClueCounts,
-             getProgress, solvedCount, isDone, lastActiveProgress, applyThemeStyle, esc } from './js/kincsjel.js';
+             getProgress, solvedCount, isDone, lastActiveProgress, listRatingStats,
+             isFavorite, toggleFavorite, listFavorites, recentlyPlayedSlugs, applyThemeStyle, esc } from './js/kincsjel.js';
     import { renderHuntMap } from './js/hunt-map.js';
-    import { toast, difficultyBadge, progressView, shareHunt } from './js/ui.js';
+    import { toast, difficultyBadge, progressView, shareHunt, starDisplay } from './js/ui.js';
 
     const $ = (id) => document.getElementById(id);
     let currentName = '';
@@ -148,6 +154,7 @@
 
     const huntBySlug = new Map();
     let recommendedSlug = null;
+    let ratingStats = {};
 
     function huntCard(h, count) {
       const total = count || 0;
@@ -156,13 +163,19 @@
       const started = !!getProgress(h.slug).startedAt;
       const play = done ? 'Újra' : (started ? 'Folytatom' : 'Játék');
       const meta = [h.location_label, minutesLabel(h.estimated_minutes), total ? total + ' jel' : null].filter(Boolean).map(esc).join(' · ');
-      const cover = h.cover_url ? `<div class="hunt-card__cover"><img src="${esc(h.cover_url)}" alt="" loading="lazy"></div>` : '';
+      const cover = h.cover_url ? `<a class="hunt-card__cover" href="palya.html?hunt=${encodeURIComponent(h.slug)}"><img src="${esc(h.cover_url)}" alt="" loading="lazy"></a>` : '';
       const rec = h.slug === recommendedSlug ? '<span class="rec-badge">★ Ajánlott kezdés</span>' : '';
+      const stat = ratingStats[h.slug];
+      const stars = stat ? `<span class="hunt-card__stars">${starDisplay(stat.avg, stat.count)}</span>` : '';
+      const fav = isFavorite(h.slug);
       return `<article class="hunt-card card card--raised">
         ${cover}
-        <div class="hunt-card__badges">${difficultyBadge(h.difficulty)}${rec}</div>
-        <h3 class="hunt-card__title">${esc(h.title)}</h3>
+        <div class="hunt-card__badges">${difficultyBadge(h.difficulty)}${rec}
+          <button class="fav-btn ${fav ? 'is-on' : ''}" type="button" data-fav="${esc(h.slug)}" aria-label="Kedvenc" title="Kedvenc" style="margin-left:auto;">${fav ? '♥' : '♡'}</button>
+        </div>
+        <h3 class="hunt-card__title"><a href="palya.html?hunt=${encodeURIComponent(h.slug)}" style="color:inherit;text-decoration:none;">${esc(h.title)}</a></h3>
         <p class="hunt-card__meta">${meta}</p>
+        ${stars}
         ${progressView(solved, total, done)}
         <p class="hunt-card__desc">${esc(h.summary || '')}</p>
         <div class="hunt-card__actions">
@@ -171,6 +184,20 @@
           <button class="btn btn--ghost hunt-card__share" type="button" data-share="${esc(h.slug)}" aria-label="Pálya megosztása" title="Megosztás">⤴</button>
         </div>
       </article>`;
+    }
+
+    function wireCardButtons(root) {
+      root.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', () => {
+        const h = huntBySlug.get(b.dataset.share); if (h) shareHunt(h);
+      }));
+      root.querySelectorAll('[data-fav]').forEach((b) => b.addEventListener('click', () => {
+        const on = toggleFavorite(b.dataset.fav);
+        toast(on ? 'Hozzáadva a kedvencekhez.' : 'Eltávolítva a kedvencekből.');
+        rebuildSpecialRows();
+        document.querySelectorAll(`[data-fav="${CSS.escape(b.dataset.fav)}"]`).forEach((el) => {
+          el.classList.toggle('is-on', on); el.textContent = on ? '♥' : '♡';
+        });
+      }));
     }
 
     // Easiest, then shortest published hunt → suggested starting point.
@@ -225,10 +252,25 @@
         wrap.appendChild(group);
       }
 
-      wrap.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', () => {
-        const h = huntBySlug.get(b.dataset.share);
-        if (h) shareHunt(h);
-      }));
+      wireCardButtons(wrap);
+    }
+
+    // "Kedvenceid" + "Nemrég játszott" horizontal rails above the theme groups.
+    function railOf(slugs, counts) {
+      return `<div class="hunt-rail">${slugs.map((s) => {
+        const h = huntBySlug.get(s); return h ? huntCard(h, counts[h.id]) : '';
+      }).join('')}</div>`;
+    }
+    let cluecounts = {};
+    function rebuildSpecialRows() {
+      const host = $('specialRows');
+      const favs = listFavorites().filter((s) => huntBySlug.has(s));
+      const recent = recentlyPlayedSlugs(8).filter((s) => huntBySlug.has(s));
+      let html = '';
+      if (favs.length) html += `<section class="pd-special"><h2 class="section-title">Kedvenceid</h2>${railOf(favs, cluecounts)}</section>`;
+      if (recent.length) html += `<section class="pd-special"><h2 class="section-title">Nemrég játszott</h2>${railOf(recent, cluecounts)}</section>`;
+      host.innerHTML = html;
+      wireCardButtons(host);
     }
 
     /* ---- username editor ---- */
@@ -272,10 +314,14 @@
       try {
         [themes, hunts, counts] = await Promise.all([listThemes(), listPublishedHunts(), publicClueCounts()]);
       } catch (err) { console.error(err); toast('A pályák betöltése nem sikerült.', 'err'); }
+      try { ratingStats = await listRatingStats(); } catch (err) { console.error(err); }
 
+      cluecounts = counts;
       recommendedSlug = pickRecommended(hunts);
+      hunts.forEach((h) => huntBySlug.set(h.slug, h));
       renderContinueBar(hunts);
       renderGroups(hunts, themes, counts);
+      rebuildSpecialRows();
 
       const { locatedCount, total } = renderHuntMap($('profileMap'), hunts);
       const missing = total - locatedCount;

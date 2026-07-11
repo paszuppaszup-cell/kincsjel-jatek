@@ -489,6 +489,28 @@
 .toast--ok  { border-color: var(--success-dim); }
 .toast--err { border-color: var(--danger-dim); }
 
+/* ---------- star rating ---------- */
+
+.stars { display: inline-flex; align-items: center; gap: 2px; font-size: var(--text-sm); }
+.stars .star { color: var(--ash-dim); line-height: 1; }
+.stars .star.is-on { color: var(--signal); }
+.stars__num { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); margin-left: 0.35rem; }
+.stars--empty { font-size: var(--text-xs); color: var(--ash); }
+
+/* interactive rating (buttons) */
+.rate { display: inline-flex; gap: 2px; }
+.rate__star { background: none; border: none; padding: 2px; cursor: pointer; font-size: var(--text-xl); line-height: 1; color: var(--ash-dim); transition: color var(--dur-fast) var(--ease-out); }
+.rate__star.is-on, .rate__star:hover, .rate__star:hover ~ .rate__star { color: var(--signal); }
+/* hover fill left-to-right: reverse row so :hover ~ selects preceding visually */
+.rate { flex-direction: row-reverse; justify-content: flex-end; }
+
+/* ---------- favourite (heart) toggle ---------- */
+
+.fav-btn { background: none; border: none; cursor: pointer; padding: var(--space-1); color: var(--ash); font-size: var(--text-lg); line-height: 1; transition: color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.fav-btn:hover { color: var(--signal); }
+.fav-btn.is-on { color: var(--signal); }
+.fav-btn.is-on:active { transform: scale(1.2); }
+
 /* ---------- continue bar (resume an in-progress hunt) ---------- */
 
 .continue-bar {

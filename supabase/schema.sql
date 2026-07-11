@@ -265,6 +265,34 @@ with (security_invoker = false) as
   join hunts h on h.slug = c.hunt_slug and h.status = 'published'
   left join profiles p on p.user_id = c.user_id;
 
+-- Per-hunt star ratings (1-5, one per player). Public average via the view.
+create table if not exists hunt_ratings (
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  hunt_slug  text not null,
+  stars      int  not null check (stars between 1 and 5),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, hunt_slug)
+);
+
+create or replace function rate_hunt(p_hunt_slug text, p_stars int)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return; end if;
+  if p_stars < 1 or p_stars > 5 then return; end if;
+  insert into hunt_ratings (user_id, hunt_slug, stars)
+    values (auth.uid(), p_hunt_slug, p_stars)
+  on conflict (user_id, hunt_slug) do update
+    set stars = excluded.stars, updated_at = now();
+end;
+$$;
+
+create or replace view hunt_rating_stats
+with (security_invoker = false) as
+  select hunt_slug, round(avg(stars)::numeric, 1) as avg_stars, count(*) as rating_count
+  from hunt_ratings
+  group by hunt_slug;
+
 -- ---------------------------------------------------------------------------
 -- Answer checking — server-side, never reveals the answer
 -- ---------------------------------------------------------------------------
@@ -318,6 +346,10 @@ drop policy if exists comments_read_own on comments;
 create policy comments_read_own on comments for select using (user_id = auth.uid() or is_admin());
 drop policy if exists comments_delete_own on comments;
 create policy comments_delete_own on comments for delete using (user_id = auth.uid() or is_admin());
+
+alter table hunt_ratings enable row level security;
+drop policy if exists ratings_own on hunt_ratings;
+create policy ratings_own on hunt_ratings for select using (user_id = auth.uid() or is_admin());
 
 -- hunt_results: a player reads only their own rows (admins read all); the
 -- public board is the `leaderboard` view. Writes go through submit_result().
@@ -383,6 +415,8 @@ grant select on hunt_results to authenticated;
 grant select on leaderboard to anon, authenticated;
 grant select, insert, delete on comments to authenticated;
 grant select on hunt_comments to anon, authenticated;
+grant select on hunt_ratings to authenticated;
+grant select on hunt_rating_stats to anon, authenticated;
 
 -- defense in depth: players never touch the base clues table (which holds the
 -- answer) — they read public_clues and guess via check_answer()
@@ -393,6 +427,7 @@ grant execute on function check_answer(uuid, text) to anon, authenticated;
 grant execute on function admin_list_users()       to authenticated;
 grant execute on function submit_result(text, int, int, int) to authenticated;
 grant execute on function set_username(text)                 to authenticated;
+grant execute on function rate_hunt(text, int)               to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Storage: hunt media (images / video / audio used inside card blocks)

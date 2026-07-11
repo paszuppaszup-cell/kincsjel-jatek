@@ -1,0 +1,139 @@
+/* KINCSJEL — per-theme design systems.
+   A "theme" (themes.style_preset in Supabase) can carry its own accent
+   colors, type treatment, corner radii and screen backdrop, layered on top
+   of tokens.css purely by overriding the same custom properties every
+   component already reads — no component CSS is duplicated here.
+
+   Applied via a `data-style="<preset>"` attribute:
+   - on the root `.screen` element of a hunt page (rejtveny/aktiv-vadaszat/
+     megtalaltad) and the admin live preview's mock screen
+   - on `.hunt-card` in the index.html hunt list, for a themed taste before
+     the player even opens the hunt
+
+   The default preset ("jelzofeny" — the original signal/amber look) needs
+   no block: it *is* tokens.css, so an unset or unknown data-style value
+   falls back to it automatically. */
+
+/* ---------- erdő: Erdei ösvény (forest trail) ---------- */
+.screen[data-style="erdo"], .hunt-card[data-style="erdo"], .style-swatch[data-style="erdo"] {
+  --signal: #8CC152;
+  --signal-strong: #A8D873;
+  --signal-dim: rgba(140, 193, 82, 0.35);
+  --signal-faint: rgba(140, 193, 82, 0.08);
+  --cipher: #E0B24D;
+  --cipher-dim: rgba(224, 178, 77, 0.35);
+  --void: #0F1710;
+  --void-deep: #0A100A;
+  --void-raised: #16241A;
+  --font-display: 'Cormorant SC', serif;
+  --heading-tracking: 0.02em;
+  --heading-transform: none;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-sheet: 30px;
+  --glow-signal: 0 0 22px rgba(140, 193, 82, 0.5);
+  --glow-signal-soft: 0 0 14px rgba(140, 193, 82, 0.3);
+  --glow-cipher: 0 0 18px rgba(224, 178, 77, 0.4);
+  --shadow-card: 0 18px 40px -24px rgba(0, 0, 0, 0.7);
+}
+.screen[data-style="erdo"] {
+  background:
+    radial-gradient(120% 70% at 50% -10%, #1b2e1c 0%, var(--void-deep) 60%),
+    repeating-radial-gradient(circle at 22% 12%, rgba(140, 193, 82, 0.06) 0 2px, transparent 2px 64px);
+}
+
+/* ---------- város: Városi neon (urban neon) ---------- */
+.screen[data-style="varos"], .hunt-card[data-style="varos"], .style-swatch[data-style="varos"] {
+  --signal: #FF3E88;
+  --signal-strong: #FF6FA8;
+  --signal-dim: rgba(255, 62, 136, 0.35);
+  --signal-faint: rgba(255, 62, 136, 0.08);
+  --cipher: #29E0E8;
+  --cipher-dim: rgba(41, 224, 232, 0.35);
+  --void: #0D0F17;
+  --void-deep: #07080D;
+  --void-raised: #151726;
+  --font-display: 'IBM Plex Mono', monospace;
+  --heading-tracking: 0.08em;
+  --heading-transform: uppercase;
+  --radius-sm: 0px;
+  --radius-md: 2px;
+  --radius-sheet: 10px;
+  --glow-signal: 0 0 24px rgba(255, 62, 136, 0.55);
+  --glow-signal-soft: 0 0 14px rgba(255, 62, 136, 0.32);
+  --glow-cipher: 0 0 18px rgba(41, 224, 232, 0.45);
+  --shadow-card: 0 18px 40px -24px rgba(0, 0, 0, 0.75);
+}
+.screen[data-style="varos"] {
+  background:
+    radial-gradient(120% 70% at 50% -10%, #241a2e 0%, var(--void-deep) 60%),
+    repeating-linear-gradient(180deg, rgba(41, 224, 232, 0.035) 0 1px, transparent 1px 4px);
+}
+
+/* ---------- tenger: Tengerparti (coastal) ---------- */
+.screen[data-style="tenger"], .hunt-card[data-style="tenger"], .style-swatch[data-style="tenger"] {
+  --signal: #3FB6D6;
+  --signal-strong: #69D0EA;
+  --signal-dim: rgba(63, 182, 214, 0.35);
+  --signal-faint: rgba(63, 182, 214, 0.08);
+  --cipher: #E8C15C;
+  --cipher-dim: rgba(232, 193, 92, 0.35);
+  --void: #0B141C;
+  --void-deep: #070D12;
+  --void-raised: #101E27;
+  --font-display: 'Cormorant SC', serif;
+  --heading-tracking: 0.015em;
+  --heading-transform: none;
+  --radius-sm: 4px;
+  --radius-md: 9px;
+  --radius-sheet: 26px;
+  --glow-signal: 0 0 22px rgba(63, 182, 214, 0.5);
+  --glow-signal-soft: 0 0 14px rgba(63, 182, 214, 0.3);
+  --glow-cipher: 0 0 18px rgba(232, 193, 92, 0.4);
+  --shadow-card: 0 18px 40px -24px rgba(0, 0, 0, 0.65);
+}
+.screen[data-style="tenger"] {
+  background:
+    radial-gradient(120% 70% at 50% -10%, #16303c 0%, var(--void-deep) 60%),
+    repeating-linear-gradient(115deg, rgba(63, 182, 214, 0.04) 0 2px, transparent 2px 26px);
+}
+
+/* ---------- kripta: Ódon kripta (ancient crypt) ---------- */
+.screen[data-style="kripta"], .hunt-card[data-style="kripta"], .style-swatch[data-style="kripta"] {
+  --signal: #C1443F;
+  --signal-strong: #DE685F;
+  --signal-dim: rgba(193, 68, 63, 0.35);
+  --signal-faint: rgba(193, 68, 63, 0.08);
+  --cipher: #C9A24B;
+  --cipher-dim: rgba(201, 162, 75, 0.35);
+  --void: #120D0D;
+  --void-deep: #0B0808;
+  --void-raised: #1D1414;
+  --font-display: 'Cinzel', serif;
+  --heading-tracking: 0.05em;
+  --heading-transform: uppercase;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-sheet: 14px;
+  --glow-signal: 0 0 22px rgba(193, 68, 63, 0.5);
+  --glow-signal-soft: 0 0 14px rgba(193, 68, 63, 0.3);
+  --glow-cipher: 0 0 16px rgba(201, 162, 75, 0.4);
+  --shadow-card: 0 18px 44px -22px rgba(0, 0, 0, 0.8);
+}
+.screen[data-style="kripta"] {
+  background:
+    radial-gradient(120% 70% at 50% -10%, #26161a 0%, var(--void-deep) 60%),
+    repeating-linear-gradient(45deg, rgba(201, 162, 75, 0.03) 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(-45deg, rgba(201, 162, 75, 0.03) 0 1px, transparent 1px 10px);
+}
+
+/* small round color-preview dot used in the admin theme manager */
+.style-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-faint);
+  flex: none;
+}

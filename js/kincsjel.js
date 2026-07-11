@@ -12,13 +12,24 @@ export const SUPABASE_KEY = 'sb_publishable_Krhg6Ibgmb6ZhkIZywf-Ag_3tTgoP4R';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// Curated per-theme design systems (see styles/theme-styles.css). A theme's
+// `style_preset` picks one of these — admins choose from this fixed list
+// rather than raw colors, so every combination stays legible and on-brand.
+export const THEME_STYLES = [
+  { slug: 'jelzofeny', name: 'Jelzőfény (alap)' },
+  { slug: 'erdo', name: 'Erdei ösvény' },
+  { slug: 'varos', name: 'Városi neon' },
+  { slug: 'tenger', name: 'Tengerparti' },
+  { slug: 'kripta', name: 'Ódon kripta' },
+];
+
 /* ------------------------------------------------------------------ */
 /* Public reads (players)                                              */
 /* ------------------------------------------------------------------ */
 
 export async function listThemes() {
   const { data, error } = await supabase
-    .from('themes').select('slug,name,sort').order('sort');
+    .from('themes').select('slug,name,sort,style_preset').order('sort');
   if (error) throw error;
   return data;
 }
@@ -26,7 +37,7 @@ export async function listThemes() {
 export async function listPublishedHunts() {
   const { data, error } = await supabase
     .from('hunts')
-    .select('id,slug,title,summary,difficulty,estimated_minutes,location_label,sort,theme:themes(slug,name)')
+    .select('id,slug,title,summary,difficulty,estimated_minutes,location_label,sort,theme:themes(slug,name,style_preset)')
     .eq('status', 'published')
     .order('sort');
   if (error) throw error;
@@ -36,7 +47,7 @@ export async function listPublishedHunts() {
 export async function getPublishedHunt(slug) {
   const { data, error } = await supabase
     .from('hunts')
-    .select('id,slug,title,summary,intro_legend,difficulty,estimated_minutes,location_label,theme:themes(slug,name)')
+    .select('id,slug,title,summary,intro_legend,difficulty,estimated_minutes,location_label,theme:themes(slug,name,style_preset)')
     .eq('slug', slug).eq('status', 'published').maybeSingle();
   if (error) throw error;
   return data;
@@ -169,6 +180,37 @@ export async function isAdmin() {
   const { data, error } = await supabase.rpc('is_admin');
   if (error) return false;
   return data === true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Theme management (admin only — name, slug, and which design system   */
+/* the theme's hunts render with)                                       */
+/* ------------------------------------------------------------------ */
+
+// Full theme rows for the admin UI (id + style_preset, unlike listThemes()).
+export async function listThemesAdmin() {
+  const { data, error } = await supabase
+    .from('themes').select('id,slug,name,sort,style_preset').order('sort');
+  if (error) throw error;
+  return data;
+}
+
+// Creates a new theme when `theme.id` is absent, otherwise updates it.
+export async function saveTheme(theme) {
+  const row = { name: theme.name, slug: theme.slug, style_preset: theme.style_preset };
+  if (theme.id) {
+    const { error } = await supabase.from('themes').update(row).eq('id', theme.id);
+    if (error) throw error;
+  } else {
+    const { error } = await supabase.from('themes').insert({ ...row, sort: theme.sort ?? 0 });
+    if (error) throw error;
+  }
+}
+
+// Safe to call even if hunts use this theme — hunts.theme_id is ON DELETE SET NULL.
+export async function deleteTheme(id) {
+  const { error } = await supabase.from('themes').delete().eq('id', id);
+  if (error) throw error;
 }
 
 /* ------------------------------------------------------------------ */

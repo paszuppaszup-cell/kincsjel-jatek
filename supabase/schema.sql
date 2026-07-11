@@ -13,11 +13,16 @@
 -- ---------------------------------------------------------------------------
 
 create table if not exists themes (
-  id          uuid primary key default gen_random_uuid(),
-  slug        text unique not null,
-  name        text not null,
-  sort        int  not null default 0,
-  created_at  timestamptz not null default now()
+  id            uuid primary key default gen_random_uuid(),
+  slug          text unique not null,
+  name          text not null,
+  sort          int  not null default 0,
+  -- which per-theme design system (styles/theme-styles.css) hunts under this
+  -- theme render with — lets themes look visually distinct instead of every
+  -- hunt sharing one look.
+  style_preset  text not null default 'jelzofeny'
+                  check (style_preset in ('jelzofeny', 'erdo', 'varos', 'tenger', 'kripta')),
+  created_at    timestamptz not null default now()
 );
 
 create table if not exists hunts (

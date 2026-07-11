@@ -2,7 +2,7 @@
    this file and reads colors/type/spacing through these custom properties —
    never hardcode a hex value or px size directly in a page. */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Cinzel:wght@600&display=swap');
 
 :root {
   /* ---- color: surface ---- */
@@ -35,6 +35,11 @@
   --font-display: 'Cormorant SC', serif;
   --font-body: 'IBM Plex Sans', sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
+  /* heading treatment — themeable so a per-theme design system (styles/theme-styles.css)
+     can give headings a different rhythm (e.g. uppercase mono tracking) without a second
+     set of h1-h4 rules */
+  --heading-tracking: 0.015em;
+  --heading-transform: none;
 
   /* ---- type scale ---- */
   --text-xs: 0.75rem;
@@ -110,7 +115,8 @@ h1, h2, h3, h4 {
   font-family: var(--font-display);
   font-weight: 600;
   line-height: var(--leading-tight);
-  letter-spacing: 0.015em;
+  letter-spacing: var(--heading-tracking);
+  text-transform: var(--heading-transform);
   margin: 0;
   text-wrap: balance;
 }

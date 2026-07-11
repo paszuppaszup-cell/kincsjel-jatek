@@ -7,6 +7,7 @@
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/theme-styles.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
     .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
@@ -167,6 +168,23 @@
     }
     .nav-buttons { display: flex; flex-direction: column; gap: var(--space-3); }
     .gate-note { color: var(--ash); font-size: var(--text-xs); margin: 0; }
+
+    /* ---- theme manager modal ---- */
+    .theme-manager { max-width: 640px; width: 92vw; border-radius: var(--radius-sheet); }
+    .theme-manager__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+    .theme-manager__list { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-4) 0; max-height: 42vh; overflow-y: auto; }
+    .theme-row {
+      display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: var(--space-3);
+      padding: var(--space-3); border: 1px solid var(--signal-dim); border-radius: var(--radius-md);
+    }
+    .theme-row__names { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .theme-row__name { font-size: var(--text-sm); font-weight: 600; }
+    .theme-row__slug { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); }
+    .theme-row select { min-height: 38px; padding: 0.4rem 0.6rem; }
+    .theme-manager__new { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--signal-dim); }
+    .theme-manager__row { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+    .theme-manager__row .field { flex: 1; min-width: 140px; margin: 0; }
+    @media (max-width: 560px) { .theme-row { grid-template-columns: auto 1fr; } .theme-row__actions { grid-column: 1 / -1; justify-self: end; } }
   </style>
 </head>
 <body>
@@ -262,6 +280,7 @@
             <div class="field">
               <label class="field__label" for="fTheme">Tematika</label>
               <select class="field__input" id="fTheme"></select>
+              <button type="button" class="btn btn--ghost" id="manageThemesBtn" style="margin-top:var(--space-2); width:100%;">Tematikák és design kezelése</button>
             </div>
             <div class="field">
               <label class="field__label" for="fLocation">Helyszín</label>
@@ -318,7 +337,7 @@
 
         <div class="device preview-phone" aria-hidden="false">
           <div class="device__screen">
-            <div class="screen">
+            <div class="screen" id="previewScreen">
               <header class="topbar">
                 <span class="topbar__group">
                   <span class="topbar__brand" id="previewBrand">KINCSJEL</span>
@@ -363,8 +382,42 @@
     </div>
   </main>
 
+  <!-- ---------- tematikák és design rendszerek ---------- -->
+  <div class="scrim" id="themeScrim" aria-hidden="true">
+    <div class="sheet theme-manager" role="dialog" aria-modal="true" aria-labelledby="themeManagerTitle">
+      <div class="theme-manager__head">
+        <h2 id="themeManagerTitle" style="font-size:var(--text-xl);">Tematikák és design rendszerek</h2>
+        <button type="button" class="btn btn--ghost" id="closeThemeManagerBtn" aria-label="Bezárás">✕</button>
+      </div>
+      <p class="field__helper">Minden tematika saját design rendszert kaphat (színek, betűkép, sarok­lekerekítés, háttér) — a hozzá tartozó összes pálya ezzel jelenik meg.</p>
+
+      <div id="themeManagerList" class="theme-manager__list"></div>
+
+      <form id="newThemeForm" class="theme-manager__new">
+        <h3 style="font-size:var(--text-base); margin:0;">+ Új tematika</h3>
+        <div class="theme-manager__row">
+          <div class="field">
+            <label class="field__label" for="ntName">Név</label>
+            <input class="field__input" type="text" id="ntName" required>
+          </div>
+          <div class="field">
+            <label class="field__label" for="ntSlug">Azonosító (slug)</label>
+            <input class="field__input" type="text" id="ntSlug" pattern="[a-z0-9\-]+" required>
+          </div>
+          <div class="field">
+            <label class="field__label" for="ntStyle">Design rendszer</label>
+            <select class="field__input" id="ntStyle"></select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn--primary">Tematika létrehozása</button>
+        <span class="save-note" id="newThemeNote"></span>
+      </form>
+    </div>
+  </div>
+
   <script type="module">
-    import { supabase, signIn, signUp, signOut, currentUser, isAdmin, listThemes, esc, uploadCardMedia }
+    import { supabase, signIn, signUp, signOut, currentUser, isAdmin, esc, uploadCardMedia,
+             THEME_STYLES, listThemesAdmin, saveTheme, deleteTheme }
       from './js/kincsjel.js';
     import { renderBlockStream } from './js/card-render.js';
 
@@ -440,11 +493,21 @@
     let currentHuntId = null;
     let clues = [];
 
-    async function initAdmin() {
-      themes = await listThemes();
-      await ensureThemeIds();
+    function themeBySlug(slug) { return themes.find((t) => t.slug === slug); }
+    function themeById(id) { return themes.find((t) => t.id === id); }
+    function presetForThemeSlug(slug) { return themeBySlug(slug)?.style_preset || 'jelzofeny'; }
+
+    function renderThemeSelect() {
+      const current = $('fTheme').value;
       $('fTheme').innerHTML = '<option value="">— nincs —</option>' +
         themes.map((t) => `<option value="${esc(t.slug)}">${esc(t.name)}</option>`).join('');
+      if (themeBySlug(current)) $('fTheme').value = current;
+    }
+
+    async function initAdmin() {
+      themes = await listThemesAdmin();
+      renderThemeSelect();
+      renderThemeManagerStyleOptions();
       await loadHunts();
     }
 
@@ -489,6 +552,7 @@
       $('fSlug').value = '';
       delete $('fSlug').dataset.touched;
       $('fTheme').value = '';
+      applyPreviewThemeStyle();
       $('fLocation').value = '';
       $('fDifficulty').value = 'Közepes';
       $('fMinutes').value = '';
@@ -512,11 +576,11 @@
       previewClueIndex = null;
       previewOverride = null;
       mountPreviewCard(null);
-      await ensureThemeIds();
       $('fTitle').value = data.title || '';
       $('fSlug').value = data.slug || '';
       $('fSlug').dataset.touched = '1';
-      $('fTheme').value = slugForThemeId(data.theme_id) || '';
+      $('fTheme').value = themeById(data.theme_id)?.slug || '';
+      applyPreviewThemeStyle();
       $('fLocation').value = data.location_label || '';
       $('fDifficulty').value = data.difficulty || 'Közepes';
       $('fMinutes').value = data.estimated_minutes ?? '';
@@ -532,20 +596,101 @@
       await loadClues();
     }
 
-    // theme_id <-> slug helpers (we only cached slug/name; fetch ids lazily)
-    let themeIdMap = null;
-    async function ensureThemeIds() {
-      if (themeIdMap) return themeIdMap;
-      const { data } = await supabase.from('themes').select('id,slug');
-      themeIdMap = {};
-      (data || []).forEach((t) => { themeIdMap[t.slug] = t.id; });
-      return themeIdMap;
+    $('fTheme').addEventListener('change', applyPreviewThemeStyle);
+    function applyPreviewThemeStyle() {
+      $('previewScreen').dataset.style = presetForThemeSlug($('fTheme').value);
     }
-    function themeIdBySlug(slug) { return themeIdMap ? themeIdMap[slug] : null; }
-    function slugForThemeId(id) {
-      if (!themeIdMap || !id) return '';
-      return Object.keys(themeIdMap).find((s) => themeIdMap[s] === id) || '';
+
+    /* ---------------- theme manager (tematikák és design rendszerek) ---------------- */
+
+    function renderThemeManagerStyleOptions() {
+      const opts = THEME_STYLES.map((s) => `<option value="${esc(s.slug)}">${esc(s.name)}</option>`).join('');
+      $('ntStyle').innerHTML = opts;
     }
+
+    function renderThemeManagerList() {
+      const el = $('themeManagerList');
+      if (!themes.length) { el.innerHTML = '<p class="empty-hint">Még nincs tematika.</p>'; return; }
+      el.innerHTML = themes.map((t) => `
+        <div class="theme-row" data-id="${t.id}">
+          <span class="style-swatch" data-style="${esc(t.style_preset)}" aria-hidden="true"></span>
+          <span class="theme-row__names">
+            <span class="theme-row__name">${esc(t.name)}</span>
+            <span class="theme-row__slug">${esc(t.slug)}</span>
+          </span>
+          <select class="field__input theme-row__style" aria-label="Design rendszer — ${esc(t.name)}">
+            ${THEME_STYLES.map((s) => `<option value="${esc(s.slug)}" ${s.slug === t.style_preset ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+          </select>
+          <span class="theme-row__actions">
+            <button type="button" class="btn btn--danger theme-row__delete" title="Tematika törlése">✕</button>
+          </span>
+        </div>`).join('');
+
+      el.querySelectorAll('.theme-row').forEach((row) => {
+        const id = row.dataset.id;
+        row.querySelector('.theme-row__style').addEventListener('change', async (e) => {
+          const theme = themes.find((t) => t.id === id);
+          try {
+            await saveTheme({ id, name: theme.name, slug: theme.slug, style_preset: e.target.value });
+            theme.style_preset = e.target.value;
+            row.querySelector('.style-swatch').dataset.style = e.target.value;
+            renderHuntList();
+            applyPreviewThemeStyle();
+          } catch (err) { alert('Hiba: ' + err.message); }
+        });
+        row.querySelector('.theme-row__delete').addEventListener('click', async () => {
+          const theme = themes.find((t) => t.id === id);
+          if (!confirm(`Biztosan törlöd a(z) "${theme.name}" tematikát? A hozzá tartozó pályák megmaradnak, csak tematika nélkül.`)) return;
+          try {
+            await deleteTheme(id);
+            themes = themes.filter((t) => t.id !== id);
+            renderThemeManagerList();
+            renderThemeSelect();
+            renderHuntList();
+            applyPreviewThemeStyle();
+          } catch (err) { alert('Hiba: ' + err.message); }
+        });
+      });
+    }
+
+    function openThemeManager() {
+      renderThemeManagerList();
+      $('themeScrim').classList.add('is-open');
+      $('themeScrim').setAttribute('aria-hidden', 'false');
+      document.addEventListener('keydown', onThemeManagerKeydown);
+    }
+    function closeThemeManager() {
+      $('themeScrim').classList.remove('is-open');
+      $('themeScrim').setAttribute('aria-hidden', 'true');
+      document.removeEventListener('keydown', onThemeManagerKeydown);
+    }
+    function onThemeManagerKeydown(e) { if (e.key === 'Escape') closeThemeManager(); }
+
+    $('manageThemesBtn').addEventListener('click', openThemeManager);
+    $('closeThemeManagerBtn').addEventListener('click', closeThemeManager);
+    $('themeScrim').addEventListener('click', (e) => { if (e.target === $('themeScrim')) closeThemeManager(); });
+
+    $('ntName').addEventListener('input', () => {
+      if (!$('ntSlug').dataset.touched) $('ntSlug').value = slugify($('ntName').value);
+    });
+    $('ntSlug').addEventListener('input', () => { $('ntSlug').dataset.touched = '1'; });
+
+    $('newThemeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = $('ntName').value.trim();
+      const slug = $('ntSlug').value.trim();
+      if (!name || !slug) return;
+      try {
+        await saveTheme({ name, slug, style_preset: $('ntStyle').value, sort: themes.length });
+        themes = await listThemesAdmin();
+        renderThemeManagerList();
+        renderThemeSelect();
+        $('ntName').value = ''; $('ntSlug').value = ''; delete $('ntSlug').dataset.touched;
+        $('newThemeNote').textContent = 'Tematika létrehozva.'; $('newThemeNote').className = 'save-note ok';
+      } catch (err) {
+        $('newThemeNote').textContent = 'Hiba: ' + err.message; $('newThemeNote').className = 'save-note err';
+      }
+    });
 
     function note(text, kind) {
       const el = $('huntNote');
@@ -563,13 +708,12 @@
     $('fSlug').addEventListener('input', () => { $('fSlug').dataset.touched = '1'; });
 
     async function collectHunt(status) {
-      await ensureThemeIds();
       const slug = $('fSlug').value.trim();
       const themeSlug = $('fTheme').value;
       return {
         title: $('fTitle').value.trim(),
         slug,
-        theme_id: themeSlug ? themeIdMap[themeSlug] : null,
+        theme_id: themeSlug ? (themeBySlug(themeSlug)?.id || null) : null,
         location_label: $('fLocation').value.trim() || null,
         difficulty: $('fDifficulty').value,
         estimated_minutes: $('fMinutes').value ? Number($('fMinutes').value) : null,

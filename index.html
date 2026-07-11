@@ -7,6 +7,7 @@
   <meta name="description" content="Egy régi legenda. Egy elrejtett kincs. KINCSJEL — kültéri kincskereső játék, ahol a jelek csak szürkületkor mutatják meg magukat.">
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/theme-styles.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
     /* ---------- page-specific layout: composed only from tokens.css variables ---------- */
@@ -528,10 +529,11 @@
     function card(h, count) {
       const themeSlug = h.theme?.slug || '';
       const themeName = h.theme?.name || 'Pálya';
+      const stylePreset = h.theme?.style_preset || 'jelzofeny';
       const meta = [h.location_label, count ? count + ' jel' : null,
                     minutesLabel(h.estimated_minutes), h.difficulty]
                     .filter(Boolean).map(esc).join(' · ');
-      return `<article class="hunt-card card card--raised" data-theme="${esc(themeSlug)}">
+      return `<article class="hunt-card card card--raised" data-theme="${esc(themeSlug)}" data-style="${esc(stylePreset)}">
         <div class="hunt-card__top">
           <svg class="hunt-card__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
           <span class="badge badge--cipher">${esc(themeName)}</span>

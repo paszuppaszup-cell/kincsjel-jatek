@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KINCSJEL — Admin</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+    .admin-shell { max-width: 1120px; margin: 0 auto; padding: 0 var(--space-5) var(--space-10); }
+
+    .admin-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: var(--space-3);
+      padding: var(--space-5) 0; margin-bottom: var(--space-4);
+      border-bottom: 1px solid var(--chrome-border, rgba(255,255,255,0.06));
+    }
+    .admin-brand { display:inline-flex; align-items:center; gap:var(--space-2); font-family:var(--font-display); font-size:var(--text-lg); letter-spacing:0.03em; }
+    .admin-brand svg { width:28px; height:28px; color:var(--signal); }
+    .admin-bar__right { display:flex; align-items:center; gap:var(--space-3); flex-wrap:wrap; }
+    .admin-user { font-family:var(--font-mono); font-size:var(--text-xs); color:var(--ash); }
+
+    /* auth card */
+    .auth-wrap { max-width: 420px; margin: var(--space-10) auto 0; }
+    .auth-form { display:flex; flex-direction:column; gap:var(--space-4); }
+    .auth-msg { font-size:var(--text-sm); margin:0; }
+    .auth-msg.err { color:var(--danger); }
+    .auth-msg.ok  { color:var(--success); }
+    .auth-hint { color:var(--ash); font-size:var(--text-xs); margin:0; }
+
+    /* layout */
+    .admin-grid { display:grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: var(--space-6); align-items:start; }
+    @media (max-width: 860px) { .admin-grid { grid-template-columns: 1fr; } }
+
+    .panel-title { font-size:var(--text-xl); margin:0 0 var(--space-4); }
+
+    .hunt-list { display:flex; flex-direction:column; gap:var(--space-2); margin-bottom:var(--space-4); }
+    .hunt-row {
+      display:flex; align-items:center; justify-content:space-between; gap:var(--space-3);
+      width:100%; text-align:left; cursor:pointer;
+      padding:var(--space-3) var(--space-4);
+      background:var(--void-raised); border:1px solid var(--signal-dim);
+      border-radius:var(--radius-md); color:var(--parchment);
+      font-family:var(--font-body); font-size:var(--text-sm);
+      transition:border-color var(--dur-base) var(--ease-out);
+    }
+    .hunt-row:hover, .hunt-row:focus-visible { border-color:var(--signal); }
+    .hunt-row.is-active { border-color:var(--signal); box-shadow:var(--glow-signal-soft); }
+    .hunt-row__title { font-weight:600; }
+    .hunt-row__meta { display:block; font-family:var(--font-mono); font-size:var(--text-xs); color:var(--ash); margin-top:2px; }
+
+    .editor { display:flex; flex-direction:column; gap:var(--space-5); }
+    .editor__grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:var(--space-4); }
+    .field textarea.field__input { min-height: 96px; resize: vertical; line-height:1.5; }
+    select.field__input { appearance:none; }
+
+    .clue-block {
+      display:flex; flex-direction:column; gap:var(--space-3);
+      padding:var(--space-4); border:1px solid var(--signal-dim);
+      border-radius:var(--radius-md); background:var(--signal-faint);
+    }
+    .clue-block__head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); }
+    .clue-pos { font-family:var(--font-mono); font-size:var(--text-sm); color:var(--signal); font-weight:600; }
+    .clue-tools { display:flex; gap:var(--space-2); }
+    .icon-btn {
+      min-width:var(--tap-min); min-height:var(--tap-min);
+      display:inline-flex; align-items:center; justify-content:center;
+      background:transparent; border:1px solid var(--signal-dim); border-radius:var(--radius-sm);
+      color:var(--parchment); cursor:pointer; font-size:var(--text-base);
+      transition:border-color var(--dur-base) var(--ease-out);
+    }
+    .icon-btn:hover { border-color:var(--signal); }
+    .icon-btn:disabled { opacity:0.35; cursor:not-allowed; }
+
+    .editor__actions { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:center; }
+    .save-note { font-size:var(--text-xs); font-family:var(--font-mono); }
+    .save-note.ok { color:var(--success); }
+    .save-note.err { color:var(--danger); }
+
+    .empty-hint { color:var(--ash); font-size:var(--text-sm); }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- ================= AUTH ================= -->
+  <section class="admin-shell" id="authView">
+    <div class="admin-bar">
+      <span class="admin-brand">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M24 16 L24 34 M24 22 L16 14 M24 22 L32 14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        KINCSJEL · Admin
+      </span>
+    </div>
+
+    <div class="auth-wrap card card--raised">
+      <div class="tabs" role="tablist" aria-label="Belépés vagy regisztráció">
+        <button class="tabs__item is-active" id="tabLogin" role="tab" aria-selected="true" type="button">Bejelentkezés</button>
+        <button class="tabs__item" id="tabRegister" role="tab" aria-selected="false" type="button">Regisztráció</button>
+      </div>
+
+      <form class="auth-form" id="authForm" style="margin-top:var(--space-5);">
+        <div class="field">
+          <label class="field__label" for="authEmail">E-mail cím</label>
+          <input class="field__input" type="email" id="authEmail" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label class="field__label" for="authPassword">Jelszó</label>
+          <input class="field__input" type="password" id="authPassword" autocomplete="current-password" minlength="6" required>
+        </div>
+        <button class="btn btn--primary btn--block" type="submit" id="authSubmit">Belépek</button>
+        <p class="auth-msg" id="authMsg" hidden></p>
+        <p class="auth-hint" id="authHint">Első alkalommal regisztrálj — az első regisztráló lesz az admin.</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= ADMIN ================= -->
+  <main class="admin-shell" id="adminView" hidden>
+    <div class="admin-bar">
+      <span class="admin-brand">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M24 16 L24 34 M24 22 L16 14 M24 22 L32 14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        KINCSJEL · Admin
+      </span>
+      <div class="admin-bar__right">
+        <span class="admin-user" id="adminUser"></span>
+        <a class="btn btn--ghost" href="index.html" target="_blank" rel="noopener">Oldal megnyitása</a>
+        <button class="btn btn--secondary" id="logoutBtn" type="button">Kilépés</button>
+      </div>
+    </div>
+
+    <p class="empty-hint" id="notAdmin" hidden>Ez a fiók nincs adminként regisztrálva, ezért nem tudsz pályát szerkeszteni. Lépj ki, és jelentkezz be az admin fiókkal.</p>
+
+    <div class="admin-grid" id="adminGrid">
+      <!-- hunt list -->
+      <section aria-labelledby="listTitle">
+        <h2 class="panel-title" id="listTitle">Pályák</h2>
+        <div class="hunt-list" id="huntList"></div>
+        <button class="btn btn--primary btn--block" id="newHuntBtn" type="button">+ Új pálya</button>
+      </section>
+
+      <!-- editor -->
+      <section aria-labelledby="editorTitle">
+        <h2 class="panel-title" id="editorTitle">Szerkesztő</h2>
+        <p class="empty-hint" id="editorEmpty">Válassz egy pályát balról, vagy hozz létre újat.</p>
+
+        <form class="editor" id="editorForm" hidden>
+          <div class="editor__grid">
+            <div class="field" style="grid-column:1/-1;">
+              <label class="field__label" for="fTitle">Pálya címe</label>
+              <input class="field__input" type="text" id="fTitle" required>
+            </div>
+            <div class="field">
+              <label class="field__label" for="fSlug">URL-azonosító (slug)</label>
+              <input class="field__input" type="text" id="fSlug" pattern="[a-z0-9\-]+" required>
+              <p class="field__helper">Csak kisbetű, szám, kötőjel. Ez lesz a link vége.</p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="fTheme">Tematika</label>
+              <select class="field__input" id="fTheme"></select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="fLocation">Helyszín</label>
+              <input class="field__input" type="text" id="fLocation" placeholder="Pl. Belváros">
+            </div>
+            <div class="field">
+              <label class="field__label" for="fDifficulty">Nehézség</label>
+              <select class="field__input" id="fDifficulty">
+                <option>Könnyű</option><option selected>Közepes</option><option>Nehéz</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="fMinutes">Becsült idő (perc)</label>
+              <input class="field__input" type="number" id="fMinutes" min="0" step="5" inputmode="numeric">
+            </div>
+            <div class="field">
+              <label class="field__label" for="fSort">Sorrend</label>
+              <input class="field__input" type="number" id="fSort" min="0" step="1" value="0" inputmode="numeric">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="fSummary">Rövid leírás (a pálya-kártyán)</label>
+            <textarea class="field__input" id="fSummary"></textarea>
+          </div>
+          <div class="field">
+            <label class="field__label" for="fLegend">A legenda (hosszabb bevezető)</label>
+            <textarea class="field__input" id="fLegend"></textarea>
+          </div>
+
+          <!-- clues -->
+          <div>
+            <div class="clue-block__head" style="margin-bottom:var(--space-3);">
+              <h3 class="panel-title" style="font-size:var(--text-lg); margin:0;">Nyomok / rejtvények</h3>
+              <button class="btn btn--secondary" id="addClueBtn" type="button">+ Új nyom</button>
+            </div>
+            <div id="clueList" style="display:flex; flex-direction:column; gap:var(--space-4);"></div>
+            <p class="empty-hint" id="clueEmpty">Mentsd el előbb a pályát, utána adhatsz hozzá nyomokat.</p>
+          </div>
+
+          <div class="editor__actions">
+            <button class="btn btn--primary" id="saveHuntBtn" type="submit">Pálya mentése</button>
+            <button class="btn btn--ghost" id="publishBtn" type="button">Publikálás</button>
+            <button class="btn btn--danger" id="deleteHuntBtn" type="button">Pálya törlése</button>
+            <span class="save-note" id="huntNote"></span>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { supabase, signIn, signUp, signOut, currentUser, isAdmin, listThemes, esc }
+      from './js/kincsjel.js';
+
+    const $ = (id) => document.getElementById(id);
+
+    /* ---------------- auth ---------------- */
+    let mode = 'login';
+    function setMode(m) {
+      mode = m;
+      $('tabLogin').classList.toggle('is-active', m === 'login');
+      $('tabRegister').classList.toggle('is-active', m === 'register');
+      $('tabLogin').setAttribute('aria-selected', String(m === 'login'));
+      $('tabRegister').setAttribute('aria-selected', String(m === 'register'));
+      $('authSubmit').textContent = m === 'login' ? 'Belépek' : 'Regisztrálok';
+      $('authPassword').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+      $('authMsg').hidden = true;
+    }
+    $('tabLogin').addEventListener('click', () => setMode('login'));
+    $('tabRegister').addEventListener('click', () => setMode('register'));
+
+    function authMsg(text, kind) {
+      const el = $('authMsg');
+      el.textContent = text; el.className = 'auth-msg ' + (kind || '');
+      el.hidden = false;
+    }
+
+    $('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = $('authEmail').value.trim();
+      const pw = $('authPassword').value;
+      $('authSubmit').disabled = true;
+      try {
+        if (mode === 'register') await signUp(email, pw);
+        else await signIn(email, pw);
+        await routeAfterAuth();
+      } catch (err) {
+        authMsg(translateAuthError(err), 'err');
+      } finally {
+        $('authSubmit').disabled = false;
+      }
+    });
+
+    function translateAuthError(err) {
+      const m = (err && err.message) || '';
+      if (/invalid login credentials/i.test(m)) return 'Hibás e-mail vagy jelszó.';
+      if (/already registered|already exists/i.test(m)) return 'Ez az e-mail már regisztrálva van — lépj be.';
+      if (/password/i.test(m) && /6/.test(m)) return 'A jelszó legalább 6 karakter legyen.';
+      return 'Hiba: ' + m;
+    }
+
+    $('logoutBtn').addEventListener('click', async () => { await signOut(); location.reload(); });
+
+    async function routeAfterAuth() {
+      const user = await currentUser();
+      if (!user) { $('authView').hidden = false; $('adminView').hidden = true; return; }
+      $('authView').hidden = true;
+      $('adminView').hidden = false;
+      $('adminUser').textContent = user.email || '';
+      const admin = await isAdmin();
+      if (!admin) {
+        $('notAdmin').hidden = false;
+        $('adminGrid').hidden = true;
+        return;
+      }
+      $('notAdmin').hidden = true;
+      $('adminGrid').hidden = false;
+      await initAdmin();
+    }
+
+    /* ---------------- admin data ---------------- */
+    let themes = [];
+    let hunts = [];
+    let currentHuntId = null;
+    let clues = [];
+
+    async function initAdmin() {
+      themes = await listThemes();
+      await ensureThemeIds();
+      $('fTheme').innerHTML = '<option value="">— nincs —</option>' +
+        themes.map((t) => `<option value="${esc(t.slug)}">${esc(t.name)}</option>`).join('');
+      await loadHunts();
+    }
+
+    async function loadHunts() {
+      const { data, error } = await supabase
+        .from('hunts')
+        .select('id,slug,title,status,sort,theme:themes(name)')
+        .order('sort').order('created_at');
+      if (error) { alert('Hiba a pályák betöltésekor: ' + error.message); return; }
+      hunts = data || [];
+      renderHuntList();
+    }
+
+    function renderHuntList() {
+      const el = $('huntList');
+      if (!hunts.length) { el.innerHTML = '<p class="empty-hint">Még nincs pálya.</p>'; return; }
+      el.innerHTML = hunts.map((h) => `
+        <button type="button" class="hunt-row ${h.id === currentHuntId ? 'is-active' : ''}" data-id="${h.id}">
+          <span>
+            <span class="hunt-row__title">${esc(h.title)}</span>
+            <span class="hunt-row__meta">${h.status === 'published' ? '● publikált' : '○ piszkozat'} · ${esc(h.theme?.name || 'nincs tematika')}</span>
+          </span>
+        </button>`).join('');
+      el.querySelectorAll('.hunt-row').forEach((b) =>
+        b.addEventListener('click', () => openHunt(b.dataset.id)));
+    }
+
+    $('newHuntBtn').addEventListener('click', () => openNewHunt());
+
+    function showEditor(show) {
+      $('editorForm').hidden = !show;
+      $('editorEmpty').hidden = show;
+    }
+
+    function openNewHunt() {
+      currentHuntId = null;
+      clues = [];
+      $('fTitle').value = '';
+      $('fSlug').value = '';
+      delete $('fSlug').dataset.touched;
+      $('fTheme').value = '';
+      $('fLocation').value = '';
+      $('fDifficulty').value = 'Közepes';
+      $('fMinutes').value = '';
+      $('fSort').value = String(hunts.length);
+      $('fSummary').value = '';
+      $('fLegend').value = '';
+      $('publishBtn').textContent = 'Publikálás';
+      $('deleteHuntBtn').hidden = true;
+      renderClues();
+      $('editorTitle').textContent = 'Új pálya';
+      note('', '');
+      showEditor(true);
+      renderHuntList();
+      $('fTitle').focus();
+    }
+
+    async function openHunt(id) {
+      const { data, error } = await supabase.from('hunts').select('*').eq('id', id).single();
+      if (error) { alert('Hiba: ' + error.message); return; }
+      currentHuntId = id;
+      await ensureThemeIds();
+      $('fTitle').value = data.title || '';
+      $('fSlug').value = data.slug || '';
+      $('fSlug').dataset.touched = '1';
+      $('fTheme').value = slugForThemeId(data.theme_id) || '';
+      $('fLocation').value = data.location_label || '';
+      $('fDifficulty').value = data.difficulty || 'Közepes';
+      $('fMinutes').value = data.estimated_minutes ?? '';
+      $('fSort').value = data.sort ?? 0;
+      $('fSummary').value = data.summary || '';
+      $('fLegend').value = data.intro_legend || '';
+      $('publishBtn').textContent = data.status === 'published' ? 'Visszavonás (piszkozat)' : 'Publikálás';
+      $('deleteHuntBtn').hidden = false;
+      $('editorTitle').textContent = 'Szerkesztés';
+      note('', '');
+      showEditor(true);
+      renderHuntList();
+      await loadClues();
+    }
+
+    // theme_id <-> slug helpers (we only cached slug/name; fetch ids lazily)
+    let themeIdMap = null;
+    async function ensureThemeIds() {
+      if (themeIdMap) return themeIdMap;
+      const { data } = await supabase.from('themes').select('id,slug');
+      themeIdMap = {};
+      (data || []).forEach((t) => { themeIdMap[t.slug] = t.id; });
+      return themeIdMap;
+    }
+    function themeIdBySlug(slug) { return themeIdMap ? themeIdMap[slug] : null; }
+    function slugForThemeId(id) {
+      if (!themeIdMap || !id) return '';
+      return Object.keys(themeIdMap).find((s) => themeIdMap[s] === id) || '';
+    }
+
+    function note(text, kind) {
+      const el = $('huntNote');
+      el.textContent = text; el.className = 'save-note ' + (kind || '');
+    }
+
+    function slugify(s) {
+      return String(s).toLowerCase()
+        .normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+    $('fTitle').addEventListener('input', () => {
+      if (!currentHuntId && !$('fSlug').dataset.touched) $('fSlug').value = slugify($('fTitle').value);
+    });
+    $('fSlug').addEventListener('input', () => { $('fSlug').dataset.touched = '1'; });
+
+    async function collectHunt(status) {
+      await ensureThemeIds();
+      const slug = $('fSlug').value.trim();
+      const themeSlug = $('fTheme').value;
+      return {
+        title: $('fTitle').value.trim(),
+        slug,
+        theme_id: themeSlug ? themeIdMap[themeSlug] : null,
+        location_label: $('fLocation').value.trim() || null,
+        difficulty: $('fDifficulty').value,
+        estimated_minutes: $('fMinutes').value ? Number($('fMinutes').value) : null,
+        sort: $('fSort').value ? Number($('fSort').value) : 0,
+        summary: $('fSummary').value.trim() || null,
+        intro_legend: $('fLegend').value.trim() || null,
+        ...(status ? { status } : {})
+      };
+    }
+
+    $('editorForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await saveHunt(null);
+    });
+
+    async function saveHunt(statusOverride) {
+      const payload = await collectHunt(statusOverride);
+      if (!payload.title || !payload.slug) { note('Cím és slug kötelező.', 'err'); return; }
+      try {
+        if (currentHuntId) {
+          const { error } = await supabase.from('hunts').update(payload).eq('id', currentHuntId);
+          if (error) throw error;
+        } else {
+          const { data, error } = await supabase.from('hunts').insert(payload).select('id').single();
+          if (error) throw error;
+          currentHuntId = data.id;
+          $('deleteHuntBtn').hidden = false;
+          $('editorTitle').textContent = 'Szerkesztés';
+        }
+        note('Mentve ✓', 'ok');
+        await loadHunts();
+        renderHuntList();
+        renderClues();
+        return true;
+      } catch (err) {
+        note(/duplicate|unique/i.test(err.message || '') ? 'Ez a slug már foglalt.' : ('Hiba: ' + err.message), 'err');
+        return false;
+      }
+    }
+
+    $('publishBtn').addEventListener('click', async () => {
+      const isPub = $('publishBtn').textContent.startsWith('Vissza');
+      const ok = await saveHunt(isPub ? 'draft' : 'published');
+      if (ok) {
+        $('publishBtn').textContent = isPub ? 'Publikálás' : 'Visszavonás (piszkozat)';
+        note(isPub ? 'Piszkozatba téve.' : 'Publikálva — megjelenik a játékosoknál ✓', 'ok');
+      }
+    });
+
+    $('deleteHuntBtn').addEventListener('click', async () => {
+      if (!currentHuntId) return;
+      if (!confirm('Biztosan törlöd ezt a pályát az összes nyomával együtt? Ez nem vonható vissza.')) return;
+      const { error } = await supabase.from('hunts').delete().eq('id', currentHuntId);
+      if (error) { note('Hiba: ' + error.message, 'err'); return; }
+      currentHuntId = null;
+      showEditor(false);
+      await loadHunts();
+    });
+
+    /* ---------------- clues ---------------- */
+    async function loadClues() {
+      if (!currentHuntId) { clues = []; renderClues(); return; }
+      const { data, error } = await supabase.from('clues')
+        .select('*').eq('hunt_id', currentHuntId).order('position');
+      if (error) { alert('Hiba a nyomok betöltésekor: ' + error.message); return; }
+      clues = data || [];
+      renderClues();
+    }
+
+    function renderClues() {
+      const list = $('clueList');
+      const canEdit = !!currentHuntId;
+      $('clueEmpty').hidden = canEdit;
+      $('addClueBtn').disabled = !canEdit;
+      if (!canEdit) { list.innerHTML = ''; return; }
+      list.innerHTML = clues.map((c, i) => clueBlock(c, i)).join('');
+      list.querySelectorAll('[data-act]').forEach((btn) => {
+        btn.addEventListener('click', () => clueAction(btn.dataset.act, Number(btn.dataset.i)));
+      });
+    }
+
+    function clueBlock(c, i) {
+      return `
+      <div class="clue-block" data-i="${i}">
+        <div class="clue-block__head">
+          <span class="clue-pos">${c.position}. nyom</span>
+          <span class="clue-tools">
+            <button type="button" class="icon-btn" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Feljebb">▲</button>
+            <button type="button" class="icon-btn" data-act="down" data-i="${i}" ${i === clues.length - 1 ? 'disabled' : ''} aria-label="Lejjebb">▼</button>
+            <button type="button" class="icon-btn" data-act="del" data-i="${i}" aria-label="Törlés">✕</button>
+          </span>
+        </div>
+        <div class="field">
+          <label class="field__label">Címke</label>
+          <input class="field__input" data-f="label" data-i="${i}" value="${esc(c.label || '')}" placeholder="Pl. ${c.position}. jel">
+        </div>
+        <div class="field">
+          <label class="field__label">Rejtvény szövege</label>
+          <textarea class="field__input" data-f="puzzle_text" data-i="${i}">${esc(c.puzzle_text || '')}</textarea>
+        </div>
+        <div class="field">
+          <label class="field__label">Segítség (opcionális)</label>
+          <textarea class="field__input" data-f="hint_text" data-i="${i}">${esc(c.hint_text || '')}</textarea>
+        </div>
+        <div class="field">
+          <label class="field__label">Helyszín-címke (opcionális)</label>
+          <input class="field__input" data-f="location_meta" data-i="${i}" value="${esc(c.location_meta || '')}" placeholder="Pl. Belváros · alkonyat után">
+        </div>
+        <div class="field">
+          <label class="field__label">Helyes válasz</label>
+          <input class="field__input" data-f="answer" data-i="${i}" value="${esc(c.answer || '')}" placeholder="A megoldás szava">
+        </div>
+        <div class="editor__actions">
+          <button type="button" class="btn btn--primary" data-act="save" data-i="${i}">Nyom mentése</button>
+          <span class="save-note" data-note="${i}"></span>
+        </div>
+      </div>`;
+    }
+
+    function readClueForm(i) {
+      const get = (f) => {
+        const el = document.querySelector(`[data-f="${f}"][data-i="${i}"]`);
+        return el ? el.value.trim() : '';
+      };
+      return {
+        label: get('label') || null,
+        puzzle_text: get('puzzle_text'),
+        hint_text: get('hint_text') || null,
+        location_meta: get('location_meta') || null,
+        answer: get('answer')
+      };
+    }
+    function clueNote(i, text, kind) {
+      const el = document.querySelector(`[data-note="${i}"]`);
+      if (el) { el.textContent = text; el.className = 'save-note ' + (kind || ''); }
+    }
+
+    async function clueAction(act, i) {
+      const c = clues[i];
+      if (act === 'save') {
+        const form = readClueForm(i);
+        if (!form.puzzle_text || !form.answer) { clueNote(i, 'Rejtvény és válasz kötelező.', 'err'); return; }
+        const payload = { ...form, hunt_id: currentHuntId, position: c.position };
+        try {
+          if (c.id) {
+            const { error } = await supabase.from('clues').update(payload).eq('id', c.id);
+            if (error) throw error;
+          } else {
+            const { data, error } = await supabase.from('clues').insert(payload).select('id').single();
+            if (error) throw error;
+            clues[i].id = data.id;
+          }
+          Object.assign(clues[i], payload);
+          clueNote(i, 'Mentve ✓', 'ok');
+        } catch (err) { clueNote(i, 'Hiba: ' + err.message, 'err'); }
+        return;
+      }
+      if (act === 'del') {
+        if (c.id && !confirm('Törlöd ezt a nyomot?')) return;
+        if (c.id) {
+          const { error } = await supabase.from('clues').delete().eq('id', c.id);
+          if (error) { clueNote(i, 'Hiba: ' + error.message, 'err'); return; }
+        }
+        clues.splice(i, 1);
+        await renumber();
+        renderClues();
+        return;
+      }
+      if (act === 'up' || act === 'down') {
+        const j = act === 'up' ? i - 1 : i + 1;
+        if (j < 0 || j >= clues.length) return;
+        [clues[i], clues[j]] = [clues[j], clues[i]];
+        await renumber();
+        renderClues();
+      }
+    }
+
+    // Persist positions after reorder/delete. Two-phase to dodge the
+    // unique(hunt_id, position) constraint: park at negative, then set final.
+    async function renumber() {
+      const saved = clues.filter((c) => c.id);
+      for (let k = 0; k < saved.length; k++) {
+        await supabase.from('clues').update({ position: -(k + 1) }).eq('id', saved[k].id);
+      }
+      for (let k = 0; k < clues.length; k++) {
+        clues[k].position = k + 1;
+        if (clues[k].id) await supabase.from('clues').update({ position: k + 1 }).eq('id', clues[k].id);
+      }
+    }
+
+    $('addClueBtn').addEventListener('click', () => {
+      clues.push({ id: null, position: clues.length + 1, label: '', puzzle_text: '', hint_text: '', location_meta: '', answer: '' });
+      renderClues();
+      const blocks = document.querySelectorAll('.clue-block');
+      const last = blocks[blocks.length - 1];
+      if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    /* ---------------- boot ---------------- */
+    setMode('login');
+    routeAfterAuth();
+  </script>
+</body>
+</html>

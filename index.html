@@ -230,6 +230,10 @@
     /* auth modal */
     .auth-form { display: flex; flex-direction: column; gap: var(--space-4); }
     .auth-note { font-size: var(--text-xs); color: var(--cipher); margin: 0; }
+
+    /* dynamic hunts + account */
+    .hunt-empty { color: var(--ash); font-size: var(--text-base); grid-column: 1 / -1; }
+    .account-email { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); align-self: center; }
   </style>
 </head>
 <body>
@@ -326,60 +330,14 @@
     <!-- ---------- PÁLYÁK ---------- -->
     <section class="section container reveal" aria-labelledby="palyak-cim">
       <h2 class="section__title" id="palyak-cim">Pályák</h2>
-      <p class="section__lead">A város négy pontján négy különböző legenda vár — mindegyiknek saját térképe, saját jelei vannak. Válassz egyet, vagy szűrj tematika szerint.</p>
+      <p class="section__lead">A város különböző pontjain saját legendák várnak — mindegyiknek saját térképe, saját jelei vannak. Válassz egyet, vagy szűrj tematika szerint.</p>
 
-      <div class="theme-filter" role="group" aria-label="Szűrés tematika szerint">
+      <div class="theme-filter" id="themeFilter" role="group" aria-label="Szűrés tematika szerint">
         <button class="theme-chip is-active" type="button" data-theme-filter="all">Összes pálya</button>
-        <button class="theme-chip" type="button" data-theme-filter="ejszakai">Éjszakai legenda</button>
-        <button class="theme-chip" type="button" data-theme-filter="ipari">Ipari örökség</button>
-        <button class="theme-chip" type="button" data-theme-filter="folyoparti">Folyóparti rejtély</button>
-        <button class="theme-chip" type="button" data-theme-filter="varosi">Városi legenda</button>
       </div>
 
-      <div class="hunt-grid">
-        <article class="hunt-card card card--raised" data-theme="ejszakai">
-          <div class="hunt-card__top">
-            <svg class="hunt-card__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
-            <span class="badge badge--cipher">Éjszakai legenda</span>
-          </div>
-          <h3 class="hunt-card__title">Kilenc Rovásjel</h3>
-          <p class="hunt-card__meta">Belváros · 7 jel · kb. 2 óra · Közepes</p>
-          <p class="hunt-card__desc">Farkas Bálint órásmester kilencven évvel ezelőtt rejtette el a kincsét — a kőlépcsőknél kezdődik, ahol a fény és árnyék határa mutatja az utat.</p>
-          <a class="btn btn--primary btn--block" href="app/aktiv-vadaszat.html">Kezdem ezt a pályát</a>
-        </article>
-
-        <article class="hunt-card card is-locked" data-theme="ipari">
-          <div class="hunt-card__top">
-            <svg class="hunt-card__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
-            <span class="badge">Ipari örökség</span>
-          </div>
-          <h3 class="hunt-card__title">Az Utolsó Kohó</h3>
-          <p class="hunt-card__meta">Gyártelep · 5 jel · kb. 1,5 óra · Könnyű</p>
-          <p class="hunt-card__desc">A régi vasöntöde utolsó munkásai saját titkosírást használtak egymás közt — ez a pálya épp most készül.</p>
-          <button class="btn btn--secondary btn--block" type="button" disabled>Hamarosan</button>
-        </article>
-
-        <article class="hunt-card card is-locked" data-theme="folyoparti">
-          <div class="hunt-card__top">
-            <svg class="hunt-card__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
-            <span class="badge">Folyóparti rejtély</span>
-          </div>
-          <h3 class="hunt-card__title">A Malomkerék Titka</h3>
-          <p class="hunt-card__meta">Folyópart · 6 jel · kb. 2 óra · Közepes</p>
-          <p class="hunt-card__desc">Az elhagyott vízimalom kereke állítólag még mindig megfordul, ha valaki kimondja mellette a helyes szót.</p>
-          <button class="btn btn--secondary btn--block" type="button" disabled>Hamarosan</button>
-        </article>
-
-        <article class="hunt-card card is-locked" data-theme="varosi">
-          <div class="hunt-card__top">
-            <svg class="hunt-card__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
-            <span class="badge">Városi legenda</span>
-          </div>
-          <h3 class="hunt-card__title">A Toronyőr Öröksége</h3>
-          <p class="hunt-card__meta">Óváros · 9 jel · kb. 3 óra · Nehéz</p>
-          <p class="hunt-card__desc">A templomtorony utolsó őre olyan jeleket hagyott hátra, amit csak a harangzúgás pillanatában lehet elolvasni.</p>
-          <button class="btn btn--secondary btn--block" type="button" disabled>Hamarosan</button>
-        </article>
+      <div class="hunt-grid" id="huntGrid" aria-live="polite">
+        <p class="hunt-empty" id="huntLoading">Pályák betöltése…</p>
       </div>
     </section>
 
@@ -549,18 +507,92 @@
   })();
   </script>
 
-  <script>
-  (function () {
-    var scrim = document.getElementById('authScrim');
-    var openLogin = document.getElementById('openLogin');
-    var openRegister = document.getElementById('openRegister');
-    var tabLogin = document.getElementById('tab-login');
-    var tabRegister = document.getElementById('tab-register');
-    var panelLogin = document.getElementById('panel-login');
-    var panelRegister = document.getElementById('panel-register');
+  <script type="module">
+    import { listThemes, listPublishedHunts, publicClueCounts, esc,
+             signIn, signUp, signOut, currentUser } from './js/kincsjel.js';
+
+    /* ---------- Pályák: load themes + published hunts ---------- */
+    const grid = document.getElementById('huntGrid');
+    const filter = document.getElementById('themeFilter');
+
+    function minutesLabel(m) {
+      if (!m) return null;
+      if (m >= 60) {
+        const h = m / 60;
+        const txt = Number.isInteger(h) ? String(h) : String(h).replace('.', ',');
+        return 'kb. ' + txt + ' óra';
+      }
+      return 'kb. ' + m + ' perc';
+    }
+
+    function card(h, count) {
+      const themeSlug = h.theme?.slug || '';
+      const themeName = h.theme?.name || 'Pálya';
+      const meta = [h.location_label, count ? count + ' jel' : null,
+                    minutesLabel(h.estimated_minutes), h.difficulty]
+                    .filter(Boolean).map(esc).join(' · ');
+      return `<article class="hunt-card card card--raised" data-theme="${esc(themeSlug)}">
+        <div class="hunt-card__top">
+          <svg class="hunt-card__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
+          <span class="badge badge--cipher">${esc(themeName)}</span>
+        </div>
+        <h3 class="hunt-card__title">${esc(h.title)}</h3>
+        <p class="hunt-card__meta">${meta}</p>
+        <p class="hunt-card__desc">${esc(h.summary || '')}</p>
+        <a class="btn btn--primary btn--block" href="app/aktiv-vadaszat.html?hunt=${encodeURIComponent(h.slug)}">Kezdem ezt a pályát</a>
+      </article>`;
+    }
+
+    async function loadHunts() {
+      try {
+        const [themes, hunts, counts] = await Promise.all([
+          listThemes(), listPublishedHunts(), publicClueCounts()
+        ]);
+
+        // theme chips — only themes that actually have a published hunt
+        const usedThemeSlugs = new Set(hunts.map((h) => h.theme?.slug).filter(Boolean));
+        for (const t of themes) {
+          if (!usedThemeSlugs.has(t.slug)) continue;
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'theme-chip';
+          b.dataset.themeFilter = t.slug; b.textContent = t.name;
+          filter.appendChild(b);
+        }
+
+        if (!hunts.length) {
+          grid.innerHTML = '<p class="hunt-empty">Még nincs elérhető pálya — nézz vissza hamarosan.</p>';
+          return;
+        }
+        grid.innerHTML = hunts.map((h) => card(h, counts[h.id])).join('');
+
+        // filter
+        const chips = filter.querySelectorAll('.theme-chip');
+        chips.forEach((chip) => chip.addEventListener('click', () => {
+          chips.forEach((c) => c.classList.remove('is-active'));
+          chip.classList.add('is-active');
+          const theme = chip.dataset.themeFilter;
+          grid.querySelectorAll('.hunt-card').forEach((c) => {
+            const match = theme === 'all' || c.dataset.theme === theme;
+            c.style.display = match ? '' : 'none';
+          });
+        }));
+      } catch (err) {
+        grid.innerHTML = '<p class="hunt-empty">A pályák betöltése nem sikerült. Frissítsd az oldalt.</p>';
+        console.error(err);
+      }
+    }
+    loadHunts();
+
+    /* ---------- Header account (real Supabase auth) ---------- */
+    const scrim = document.getElementById('authScrim');
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    const panelLogin = document.getElementById('panel-login');
+    const panelRegister = document.getElementById('panel-register');
+    const navLinks = document.querySelector('.site-header__links');
 
     function selectTab(tab) {
-      var isLogin = tab === 'login';
+      const isLogin = tab === 'login';
       tabLogin.classList.toggle('is-active', isLogin);
       tabRegister.classList.toggle('is-active', !isLogin);
       tabLogin.setAttribute('aria-selected', String(isLogin));
@@ -568,64 +600,79 @@
       panelLogin.hidden = !isLogin;
       panelRegister.hidden = isLogin;
     }
-
-    function onKeydown(e) { if (e.key === 'Escape') { closeAuth(); } }
-
+    function onKeydown(e) { if (e.key === 'Escape') closeAuth(); }
     function openAuth(tab) {
       selectTab(tab);
       scrim.classList.add('is-open');
       scrim.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
       document.addEventListener('keydown', onKeydown);
-      var firstField = tab === 'login' ? document.getElementById('login-email') : document.getElementById('register-name');
-      if (firstField) { firstField.focus(); }
+      const f = tab === 'login' ? document.getElementById('login-email') : document.getElementById('register-name');
+      if (f) f.focus();
     }
-
     function closeAuth() {
       scrim.classList.remove('is-open');
       scrim.setAttribute('aria-hidden', 'true');
       document.body.style.overflow = '';
       document.removeEventListener('keydown', onKeydown);
     }
+    scrim.addEventListener('click', (e) => { if (e.target === scrim) closeAuth(); });
+    tabLogin.addEventListener('click', () => selectTab('login'));
+    tabRegister.addEventListener('click', () => selectTab('register'));
 
-    openLogin.addEventListener('click', function () { openAuth('login'); });
-    openRegister.addEventListener('click', function () { openAuth('register'); });
-    tabLogin.addEventListener('click', function () { selectTab('login'); });
-    tabRegister.addEventListener('click', function () { selectTab('register'); });
-    scrim.addEventListener('click', function (e) { if (e.target === scrim) { closeAuth(); } });
+    function bindOpeners() {
+      const l = document.getElementById('openLogin');
+      const r = document.getElementById('openRegister');
+      if (l) l.addEventListener('click', () => openAuth('login'));
+      if (r) r.addEventListener('click', () => openAuth('register'));
+    }
 
-    document.getElementById('loginForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var note = document.getElementById('login-note');
-      note.textContent = 'Ez egy demó — a fiókkezelés még nincs bekötve. Egyelőre regisztráció nélkül is kipróbálhatod a Kilenc Rovásjel pályát.';
-      note.hidden = false;
-    });
-
-    document.getElementById('registerForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var note = document.getElementById('register-note');
-      note.textContent = 'Ez egy demó — a fiókkezelés még nincs bekötve. Egyelőre regisztráció nélkül is kipróbálhatod a Kilenc Rovásjel pályát.';
-      note.hidden = false;
-    });
-  })();
-  </script>
-
-  <script>
-  (function () {
-    var chips = document.querySelectorAll('.theme-chip');
-    var cards = document.querySelectorAll('.hunt-card');
-    chips.forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        chips.forEach(function (c) { c.classList.remove('is-active'); });
-        chip.classList.add('is-active');
-        var theme = chip.getAttribute('data-theme-filter');
-        cards.forEach(function (card) {
-          var match = theme === 'all' || card.getAttribute('data-theme') === theme;
-          card.style.display = match ? '' : 'none';
+    async function renderAccount() {
+      const user = await currentUser();
+      if (user) {
+        navLinks.innerHTML =
+          `<span class="account-email">${esc(user.email)}</span>` +
+          `<button class="btn btn--secondary" id="logoutBtn" type="button">Kilépés</button>`;
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+          await signOut(); location.reload();
         });
-      });
+      } else {
+        navLinks.innerHTML =
+          `<button class="btn btn--secondary" id="openLogin" type="button">Bejelentkezés</button>` +
+          `<button class="btn btn--primary" id="openRegister" type="button">Regisztráció</button>`;
+        bindOpeners();
+      }
+    }
+    renderAccount();
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const note = document.getElementById('login-note');
+      note.hidden = false; note.style.color = 'var(--ash)'; note.textContent = 'Belépés…';
+      try {
+        await signIn(document.querySelector('#loginForm input[type=email]').value,
+          document.querySelector('#loginForm input[type=password]').value);
+        note.style.color = 'var(--success)'; note.textContent = 'Sikeres belépés.';
+        setTimeout(() => { closeAuth(); renderAccount(); }, 500);
+      } catch (err) {
+        note.style.color = 'var(--danger)';
+        note.textContent = /invalid login/i.test(err.message || '') ? 'Hibás e-mail vagy jelszó.' : ('Hiba: ' + err.message);
+      }
     });
-  })();
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const note = document.getElementById('register-note');
+      note.hidden = false; note.style.color = 'var(--ash)'; note.textContent = 'Fiók létrehozása…';
+      try {
+        await signUp(document.querySelector('#registerForm input[type=email]').value,
+          document.querySelector('#registerForm input[type=password]').value);
+        note.style.color = 'var(--success)'; note.textContent = 'Fiók létrehozva — be vagy jelentkezve.';
+        setTimeout(() => { closeAuth(); renderAccount(); }, 700);
+      } catch (err) {
+        note.style.color = 'var(--danger)';
+        note.textContent = /already/i.test(err.message || '') ? 'Ez az e-mail már regisztrálva van.' : ('Hiba: ' + err.message);
+      }
+    });
   </script>
 
 </body>

@@ -111,31 +111,31 @@
 
       <div class="celebrate__top reveal">
         <svg class="rune-icon rune-icon--pulse celebrate__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
-        <span class="badge badge--success">3. JEL MEGFEJTVE</span>
-        <h1 class="celebrate__title">Megtaláltad a jelet.</h1>
-        <p class="celebrate__text">A rovásjelek a kilencedik lépésnél végre engedtek — pontosan úgy, ahogy Farkas Bálint rejtette el őket kilencven évvel ezelőtt. A fény-árnyék határ egy pillanatra kirajzolódott előtted, aztán visszahúzódott a sötétbe. Négy jel vár még rád, mielőtt a kincs is előkerül.</p>
+        <span class="badge badge--success" id="celebrateBadge">JEL MEGFEJTVE</span>
+        <h1 class="celebrate__title" id="celebrateTitle">Megtaláltad a jelet.</h1>
+        <p class="celebrate__text" id="celebrateText"></p>
       </div>
 
       <section class="card card--raised celebrate__stats reveal" aria-label="Statisztikád eddig">
         <span class="card__label">Az út eddig</span>
         <div class="stats-row">
           <div class="stat">
-            <span class="stat__value mono">03:12:44</span>
+            <span class="stat__value mono" id="statTime">00:00</span>
             <span class="stat__label">Összesített idő</span>
           </div>
           <div class="stat">
-            <span class="stat__value mono">3</span>
+            <span class="stat__value mono" id="statHints">0</span>
             <span class="stat__label">Felhasznált segítség</span>
           </div>
           <div class="stat">
-            <span class="stat__value mono">3 / 7</span>
+            <span class="stat__value mono" id="statSolved">0 / 0</span>
             <span class="stat__label">Megfejtett jel</span>
           </div>
         </div>
       </section>
 
       <div class="celebrate__actions reveal">
-        <a class="btn btn--primary btn--block" href="aktiv-vadaszat.html">Folytatom a következő jelre</a>
+        <a class="btn btn--primary btn--block" id="continueCta" href="#">Folytatom a következő jelre</a>
         <button type="button" class="btn btn--secondary btn--block" id="share-btn">Megosztom az eredményt</button>
       </div>
 
@@ -143,9 +143,9 @@
 
     <!-- ---------- TABBAR ---------- -->
     <nav class="tabbar" aria-label="Fő navigáció">
-      <a class="tabbar__item" href="aktiv-vadaszat.html" aria-current="page">
+      <a class="tabbar__item" href="../index.html">
         <svg aria-hidden="true"><use href="#icon-compass"></use></svg>
-        Vadászat
+        Pályák
       </a>
       <button type="button" class="tabbar__item" disabled title="Hamarosan elérhető">
         <svg aria-hidden="true"><use href="#icon-journal"></use></svg>
@@ -159,27 +159,68 @@
 
   </div>
 
-  <script>
-  (function () {
-    // ---- reveal-on-scroll (közös minta minden oldalon) ----
-    var targets = document.querySelectorAll('.reveal');
-    if (!('IntersectionObserver' in window)) { targets.forEach(function (t) { t.classList.add('is-visible'); }); return; }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) { entry.target.classList.add('is-visible'); io.unobserve(entry.target); }
-      });
-    }, { threshold: 0.12 });
-    targets.forEach(function (t) { io.observe(t); });
-  })();
+  <script type="module">
+    import { getPublishedHunt, getProgress, solvedCount, elapsedLabel, esc } from '../js/kincsjel.js';
 
-  (function () {
-    // ---- "Megosztom az eredményt" — demó, nincs valós share API ----
-    var shareBtn = document.getElementById('share-btn');
-    if (!shareBtn) return;
-    shareBtn.addEventListener('click', function () {
-      window.alert('A megosztás egyelőre a sötétben pihen — mondd el szóban annak, akiben megbízol.');
+    const $ = (id) => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    const slug = params.get('hunt');
+    const pos = parseInt(params.get('pos') || '0', 10);
+    const total = parseInt(params.get('total') || '0', 10);
+    const final = params.get('final') === '1';
+
+    (function () {
+      const targets = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) { targets.forEach((t) => t.classList.add('is-visible')); return; }
+      const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
+      }), { threshold: 0.12 });
+      targets.forEach((t) => io.observe(t));
+    })();
+
+    async function main() {
+      let hunt = null;
+      try { if (slug) hunt = await getPublishedHunt(slug); } catch (e) { console.error(e); }
+
+      const solved = slug ? solvedCount(slug) : (pos || 0);
+      const tot = total || (hunt ? undefined : 0);
+      const p = slug ? getProgress(slug) : {};
+
+      $('statTime').textContent = slug ? elapsedLabel(slug) : '00:00';
+      $('statHints').textContent = String(p.hints || 0);
+      $('statSolved').textContent = solved + ' / ' + (total || solved);
+
+      if (final) {
+        $('celebrateBadge').textContent = 'PÁLYA TELJESÍTVE';
+        $('celebrateTitle').textContent = 'Megtaláltad a kincset.';
+        $('celebrateText').textContent = hunt
+          ? `Teljesítetted a pályát: „${hunt.title}”. Az összes jelet megfejtetted — a fény és az árnyék utoljára állt egyensúlyban, a kincs útja teljes.`
+          : 'Az összes jelet megfejtetted. A kincs útja teljes.';
+        $('continueCta').textContent = 'Vissza a pályákhoz';
+        $('continueCta').href = '../index.html';
+      } else {
+        $('celebrateBadge').textContent = (pos ? pos + '. ' : '') + 'JEL MEGFEJTVE';
+        $('celebrateTitle').textContent = 'Megtaláltad a jelet.';
+        const left = (total && pos) ? (total - pos) : null;
+        $('celebrateText').textContent =
+          'A jel felfénylett, aztán visszahúzódott a sötétbe.' +
+          (left && left > 0 ? ` Még ${left} jel vár rád, mielőtt a kincs is előkerül.` : '');
+        $('continueCta').textContent = 'Folytatom a következő jelre';
+        $('continueCta').href = slug ? `aktiv-vadaszat.html?hunt=${encodeURIComponent(slug)}` : '../index.html';
+      }
+    }
+
+    $('share-btn').addEventListener('click', async () => {
+      const text = 'Épp az Éjjeli Jel nyomát követem a KINCSJEL kültéri kincskereső játékban.';
+      const url = location.origin + location.pathname.replace(/app\/megtalaltad\.html$/, 'index.html');
+      try {
+        if (navigator.share) { await navigator.share({ title: 'KINCSJEL', text, url }); return; }
+        await navigator.clipboard.writeText(text + ' ' + url);
+        alert('A link a vágólapra másolva — oszd meg, akivel akarod.');
+      } catch (e) { /* user cancelled */ }
     });
-  })();
+
+    main();
   </script>
 
 </body>

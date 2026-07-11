@@ -116,32 +116,30 @@
     <!-- ---------- TOPBAR ---------- -->
     <header class="topbar">
       <div class="topbar__group">
-        <a class="topbar__back" href="aktiv-vadaszat.html" aria-label="Vissza az aktív vadászathoz">
+        <a class="topbar__back" id="backLink" href="aktiv-vadaszat.html" aria-label="Vissza az aktív vadászathoz">
           <svg aria-hidden="true" focusable="false"><use href="#icon-back"></use></svg>
         </a>
-        <span class="topbar__brand">3. JEL</span>
+        <span class="topbar__brand" id="clueLabel">JEL</span>
       </div>
-      <span class="topbar__meta">3 / 7</span>
+      <span class="topbar__meta" id="progressMeta"></span>
     </header>
 
     <main class="screen__body">
-      <h1 class="visually-hidden">3. jel — rejtvény, segítség és a válasz beküldése</h1>
+      <h1 class="visually-hidden">Rejtvény, segítség és a válasz beküldése</h1>
 
       <!-- ---------- REJTVÉNY ---------- -->
       <section class="puzzle card card--raised reveal" aria-labelledby="rejtveny-cim">
         <span class="card__label" id="rejtveny-cim">A rejtvény szövege</span>
-        <p class="puzzle__text">Állj oda, ahol a nappal utoljára éri a régi kőlépcsőt — onnan indul a számolás. Keresd meg a harmadik fát balra, ott, ahol a kéreg mélyen bevágva őrzi Farkas Bálint jelét. Onnantól számolj kilenc lépést, sem többet, sem kevesebbet, mielőtt a fény teljesen kihuny. A kilencedik lépésnél, egy lapos kő élén, három rovásjel vár rád.</p>
-        <p class="puzzle__text">Dekódold őket a régi ábécé szerint. A válasz, amit keresel, nem szám és nem is betű — egy szó, amit egyszer kimondott valaki, aki még ismerte az órásmestert.</p>
-        <p class="puzzle__text--meta mono">A fény és árnyék határa ma 20:14-kor éri el a lépcsőt — utána a jel elalszik reggelig.</p>
-        <p class="puzzle__badge-row"><span class="badge badge--cipher">Belváros · kőlépcső · alkonyat után</span></p>
+        <p class="puzzle__text" id="puzzleText">Betöltés…</p>
+        <p class="puzzle__badge-row" id="puzzleBadgeWrap" hidden><span class="badge badge--cipher" id="puzzleBadge"></span></p>
       </section>
 
       <!-- ---------- SEGÍTSÉG (progressive disclosure) ---------- -->
-      <div class="hint-block">
+      <div class="hint-block" id="hintBlock" hidden>
         <button type="button" class="btn btn--ghost" id="hint-toggle" aria-expanded="false" aria-controls="hint-text">
           Kérek egy segítséget
         </button>
-        <p class="hint" id="hint-text" hidden>Az órásmester jobbkezes volt — háttal állva a lépcsőnek, a harmadik fát onnan könnyű kiszúrni, amint a holdfény megérinti a törzsét.</p>
+        <p class="hint" id="hint-text" hidden></p>
       </div>
 
       <!-- ---------- VÁLASZ BEKÜLDÉSE ---------- -->
@@ -157,9 +155,9 @@
 
     <!-- ---------- TABBAR ---------- -->
     <nav class="tabbar" aria-label="Fő navigáció">
-      <a class="tabbar__item" href="aktiv-vadaszat.html" aria-current="page">
+      <a class="tabbar__item" href="../index.html">
         <svg aria-hidden="true"><use href="#icon-compass"></use></svg>
-        Vadászat
+        Pályák
       </a>
       <button type="button" class="tabbar__item" disabled title="Hamarosan elérhető">
         <svg aria-hidden="true"><use href="#icon-journal"></use></svg>
@@ -173,78 +171,119 @@
 
   </div>
 
-  <script>
-  (function () {
-    // ---- reveal-on-scroll (közös minta minden oldalon) ----
-    var targets = document.querySelectorAll('.reveal');
-    if (!('IntersectionObserver' in window)) { targets.forEach(function (t) { t.classList.add('is-visible'); }); return; }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) { entry.target.classList.add('is-visible'); io.unobserve(entry.target); }
-      });
-    }, { threshold: 0.12 });
-    targets.forEach(function (t) { io.observe(t); });
-  })();
+  <script type="module">
+    import { getPublishedHunt, getPublicClues, checkAnswer, markSolved,
+             addHint, ensureStarted, solvedCount, esc } from '../js/kincsjel.js';
 
-  (function () {
-    // ---- "Kérek egy segítséget" — progressive disclosure ----
-    var toggle = document.getElementById('hint-toggle');
-    var hint = document.getElementById('hint-text');
-    if (!toggle || !hint) return;
+    const $ = (id) => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    const slug = params.get('hunt');
+    const pos = parseInt(params.get('pos') || '0', 10);
 
-    toggle.addEventListener('click', function () {
-      var isOpen = toggle.getAttribute('aria-expanded') === 'true';
-      toggle.setAttribute('aria-expanded', String(!isOpen));
-      hint.hidden = isOpen;
-      toggle.textContent = isOpen ? 'Kérek egy segítséget' : 'Elrejtem a segítséget';
+    // reveal-on-scroll
+    (function () {
+      const targets = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) { targets.forEach((t) => t.classList.add('is-visible')); return; }
+      const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
+      }), { threshold: 0.12 });
+      targets.forEach((t) => io.observe(t));
+    })();
+
+    const form = $('valasz-form');
+    const field = $('valasz-field');
+    const input = $('valasz');
+    const helper = $('valasz-helper');
+    const submitBtn = $('valasz-submit');
+    let currentClue = null, total = 0;
+
+    function fail(msg) {
+      $('puzzleText').textContent = msg;
+      form.hidden = true;
+      $('backLink').href = slug ? `aktiv-vadaszat.html?hunt=${encodeURIComponent(slug)}` : '../index.html';
+    }
+
+    async function main() {
+      if (!slug || !pos) { fail('Hiányzó pálya vagy jel. Térj vissza a pályához.'); return; }
+      let hunt, clues;
+      try {
+        hunt = await getPublishedHunt(slug);
+        if (!hunt) { fail('Ez a pálya nem található.'); return; }
+        clues = await getPublicClues(hunt.id);
+      } catch (err) { console.error(err); fail('A rejtvény betöltése nem sikerült.'); return; }
+
+      total = clues.length;
+      currentClue = clues.find((c) => c.position === pos);
+      if (!currentClue) { fail('Ez a jel nem található ezen a pályán.'); return; }
+
+      ensureStarted(slug);
+      $('backLink').href = `aktiv-vadaszat.html?hunt=${encodeURIComponent(slug)}`;
+      $('clueLabel').textContent = (currentClue.label || (pos + '. jel')).toUpperCase();
+      $('progressMeta').textContent = pos + ' / ' + total;
+      $('puzzleText').textContent = currentClue.puzzle_text;
+      if (currentClue.location_meta) {
+        $('puzzleBadge').textContent = currentClue.location_meta;
+        $('puzzleBadgeWrap').hidden = false;
+      }
+      if (currentClue.hint_text) {
+        $('hint-text').textContent = currentClue.hint_text;
+        $('hintBlock').hidden = false;
+      }
+    }
+
+    // hint disclosure
+    $('hint-toggle').addEventListener('click', () => {
+      const t = $('hint-toggle'), hint = $('hint-text');
+      const open = t.getAttribute('aria-expanded') === 'true';
+      t.setAttribute('aria-expanded', String(!open));
+      hint.hidden = open;
+      t.textContent = open ? 'Kérek egy segítséget' : 'Elrejtem a segítséget';
+      if (!open) addHint(slug);
     });
-  })();
 
-  (function () {
-    // ---- válasz beküldése — kliensoldali validáció, nincs backend ----
-    var form = document.getElementById('valasz-form');
-    var field = document.getElementById('valasz-field');
-    var input = document.getElementById('valasz');
-    var helper = document.getElementById('valasz-helper');
-    var submitBtn = document.getElementById('valasz-submit');
-    if (!form || !field || !input || !helper || !submitBtn) return;
-
-    input.addEventListener('input', function () {
+    input.addEventListener('input', () => {
       if (field.classList.contains('field--error') && input.value.trim()) {
-        field.classList.remove('field--error');
-        helper.hidden = true;
-        input.removeAttribute('aria-invalid');
+        field.classList.remove('field--error'); helper.hidden = true; input.removeAttribute('aria-invalid');
       }
     });
 
-    form.addEventListener('submit', function (event) {
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      var value = input.value.trim();
-
+      const value = input.value.trim();
       if (!value) {
-        field.classList.remove('field--success');
-        field.classList.add('field--error');
-        helper.textContent = 'Írd be a választ, mielőtt beküldöd.';
-        helper.hidden = false;
-        input.setAttribute('aria-invalid', 'true');
-        input.focus();
+        field.classList.remove('field--success'); field.classList.add('field--error');
+        helper.textContent = 'Írd be a választ, mielőtt beküldöd.'; helper.hidden = false;
+        input.setAttribute('aria-invalid', 'true'); input.focus();
+        return;
+      }
+      submitBtn.disabled = true; submitBtn.textContent = 'Ellenőrzés…';
+      let ok = false;
+      try { ok = await checkAnswer(currentClue.id, value); }
+      catch (err) { console.error(err); }
+
+      if (!ok) {
+        field.classList.remove('field--success'); field.classList.add('field--error');
+        helper.textContent = 'Ez nem a jel szava. Nézd meg újra a nyomot — vagy kérj segítséget.';
+        helper.hidden = false; input.setAttribute('aria-invalid', 'true');
+        submitBtn.disabled = false; submitBtn.textContent = 'Beküldöm';
         return;
       }
 
-      field.classList.remove('field--error');
-      field.classList.add('field--success');
+      field.classList.remove('field--error'); field.classList.add('field--success');
       input.removeAttribute('aria-invalid');
       helper.textContent = 'Helyes. A jel felfénylik — irány a következő állomás.';
-      helper.hidden = false;
-      input.setAttribute('readonly', 'true');
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Küldés…';
+      helper.hidden = false; input.setAttribute('readonly', 'true');
+      submitBtn.textContent = 'Rendben ✓';
+      markSolved(slug, pos);
 
-      window.setTimeout(function () {
-        window.location.href = 'megtalaltad.html';
-      }, 900);
+      const done = solvedCount(slug) >= total;
+      setTimeout(() => {
+        const q = `hunt=${encodeURIComponent(slug)}&pos=${pos}&total=${total}`;
+        location.href = done ? `megtalaltad.html?${q}&final=1` : `megtalaltad.html?${q}`;
+      }, 850);
     });
-  })();
+
+    main();
   </script>
 </body>
 </html>

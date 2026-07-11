@@ -63,6 +63,20 @@
       color: var(--parchment);
       text-decoration: none;
     }
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: var(--space-5);
+    }
+    .site-nav__link {
+      color: var(--parchment-soft);
+      text-decoration: none;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      transition: color var(--dur-base) var(--ease-out);
+    }
+    .site-nav__link:hover { color: var(--signal); }
     .site-header__links {
       display: flex;
       align-items: center;
@@ -271,6 +285,10 @@
       <svg class="rune-icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
       KINCSJEL
     </a>
+    <nav class="site-nav" aria-label="Fő menü">
+      <a class="site-nav__link" href="terkep.html">Térkép</a>
+      <a class="site-nav__link" href="ranglista.html">Ranglista</a>
+    </nav>
     <nav class="site-header__links" aria-label="Fiók">
       <button class="btn btn--secondary" id="openLogin" type="button">Bejelentkezés</button>
       <button class="btn btn--primary" id="openRegister" type="button">Regisztráció</button>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ranglista — KINCSJEL · Éjjeli Jel</title>
+  <meta name="description" content="A leggyorsabb, legkevesebb segítséget használó kalandozók — idő és pontszám alapú ranglista.">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/theme-styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    .visually-hidden-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+    body { display: flex; justify-content: center; }
+    .screen { width: 100%; max-width: 560px; }
+
+    .lb-intro { color: var(--parchment-soft); font-size: var(--text-sm); margin: 0 0 var(--space-4); }
+
+    .lb-filter { margin-bottom: var(--space-5); }
+
+    .lb-table { width: 100%; border-collapse: collapse; }
+    .lb-table th, .lb-table td { text-align: left; padding: var(--space-3) var(--space-2); border-bottom: 1px solid var(--signal-dim); }
+    .lb-table th { font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ash); font-weight: 600; }
+    .lb-table td { font-size: var(--text-sm); }
+    .lb-rank { font-family: var(--font-mono); color: var(--ash); width: 2.5rem; }
+    .lb-num  { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+    .lb-player { color: var(--parchment); font-weight: 600; }
+    .lb-score { color: var(--signal); font-weight: 600; }
+
+    .lb-row--1 .lb-rank, .lb-row--2 .lb-rank, .lb-row--3 .lb-rank { color: var(--signal); font-weight: 700; }
+    .lb-row--1 .lb-rank::before { content: '★ '; }
+
+    .lb-empty { color: var(--ash); font-size: var(--text-sm); padding: var(--space-6) 0; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="screen">
+
+    <svg class="visually-hidden-sprite" aria-hidden="true">
+      <defs>
+        <symbol id="icon-back" viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="icon-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M12 6.5 14 12 12 17.5 10 12Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></symbol>
+        <symbol id="icon-map" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14l5.5-2 6 2 5.5-2V4l-5.5 2-6-2Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="1.6" fill="none"/></symbol>
+        <symbol id="icon-trophy" viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M7 6H4.5v1.5A2.5 2.5 0 0 0 7 10M17 6h2.5v1.5A2.5 2.5 0 0 1 17 10M10 13.5V16h4v-2.5M8.5 20h7M12 16v4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      </defs>
+    </svg>
+
+    <header class="topbar">
+      <div class="topbar__group">
+        <a class="topbar__back" href="index.html" aria-label="Vissza a főoldalra" style="display:inline-flex;align-items:center;justify-content:center;width:var(--tap-min);height:var(--tap-min);margin-left:calc(var(--space-2)*-1);color:var(--parchment);text-decoration:none;">
+          <svg aria-hidden="true" style="width:22px;height:22px;"><use href="#icon-back"></use></svg>
+        </a>
+        <span class="topbar__brand">Ranglista</span>
+      </div>
+      <span class="topbar__meta" id="lbMeta"></span>
+    </header>
+
+    <main class="screen__body">
+      <p class="lb-intro">Minél gyorsabban fejted meg a pályát, és minél kevesebb segítséget vagy hibás választ használsz, annál több pontot érsz. Csak bejelentkezett játékosok kerülnek fel.</p>
+
+      <div class="field lb-filter">
+        <label class="field__label" for="huntFilter">Pálya</label>
+        <select class="field__input" id="huntFilter">
+          <option value="">Összes pálya</option>
+        </select>
+      </div>
+
+      <div id="lbContent"><p class="lb-empty">Betöltés…</p></div>
+    </main>
+
+    <nav class="tabbar" aria-label="Fő navigáció">
+      <a class="tabbar__item" href="index.html"><svg aria-hidden="true"><use href="#icon-compass"></use></svg>Pályák</a>
+      <a class="tabbar__item" href="terkep.html"><svg aria-hidden="true"><use href="#icon-map"></use></svg>Térkép</a>
+      <a class="tabbar__item" href="ranglista.html" aria-current="page"><svg aria-hidden="true"><use href="#icon-trophy"></use></svg>Ranglista</a>
+    </nav>
+
+  </div>
+
+  <script type="module">
+    import { listPublishedHunts, getLeaderboard, esc } from './js/kincsjel.js';
+
+    const $ = (id) => document.getElementById(id);
+    const filter = $('huntFilter');
+
+    function fmtTime(s) {
+      if (s == null) return '—';
+      const m = Math.floor(s / 60), sec = s % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      const h = Math.floor(m / 60);
+      return (h > 0 ? h + ':' + pad(m % 60) : m) + ':' + pad(sec);
+    }
+
+    function renderRows(rows, showHunt) {
+      if (!rows.length) {
+        $('lbContent').innerHTML = '<p class="lb-empty">Még senki sem került fel erre a ranglistára. Légy te az első — teljesíts egy pályát bejelentkezve!</p>';
+        return;
+      }
+      const head = `<tr>
+        <th class="lb-rank">#</th>
+        <th>Játékos</th>
+        ${showHunt ? '<th>Pálya</th>' : ''}
+        <th class="lb-num">Idő</th>
+        <th class="lb-num">Pont</th>
+      </tr>`;
+      const body = rows.map((r, i) => `
+        <tr class="lb-row--${i + 1}">
+          <td class="lb-rank">${i + 1}</td>
+          <td class="lb-player">${esc(r.player)}</td>
+          ${showHunt ? `<td>${esc(r.hunt_title || r.hunt_slug)}</td>` : ''}
+          <td class="lb-num">${fmtTime(r.elapsed_seconds)}</td>
+          <td class="lb-num lb-score">${r.score}</td>
+        </tr>`).join('');
+      $('lbContent').innerHTML = `<table class="lb-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    }
+
+    async function load() {
+      const slug = filter.value || null;
+      $('lbContent').innerHTML = '<p class="lb-empty">Betöltés…</p>';
+      try {
+        const rows = await getLeaderboard(slug);
+        $('lbMeta').textContent = rows.length ? rows.length + ' eredmény' : '';
+        renderRows(rows, !slug);
+      } catch (err) {
+        console.error(err);
+        $('lbContent').innerHTML = '<p class="lb-empty">A ranglista betöltése nem sikerült.</p>';
+      }
+    }
+
+    async function init() {
+      try {
+        const hunts = await listPublishedHunts();
+        for (const h of hunts) {
+          const o = document.createElement('option');
+          o.value = h.slug; o.textContent = h.title;
+          filter.appendChild(o);
+        }
+        // deep-link: ?hunt=slug preselects that pálya
+        const pre = new URLSearchParams(location.search).get('hunt');
+        if (pre && hunts.some((h) => h.slug === pre)) filter.value = pre;
+      } catch (err) { console.error(err); }
+      filter.addEventListener('change', load);
+      load();
+    }
+    init();
+  </script>
+</body>
+</html>

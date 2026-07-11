@@ -34,6 +34,8 @@ create table if not exists hunts (
   title             text not null,
   theme_id          uuid references themes(id) on delete set null,
   location_label    text,
+  lat               double precision,   -- map position (null = not shown on the map)
+  lng               double precision,
   difficulty        text not null default 'Közepes'
                       check (difficulty in ('Könnyű', 'Közepes', 'Nehéz')),
   estimated_minutes int,
@@ -173,6 +175,59 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------------------------------------------------------------------------
+-- Leaderboard (idő / pontszám)
+-- ---------------------------------------------------------------------------
+
+-- One finalized result per player per hunt (best score kept).
+create table if not exists hunt_results (
+  id              bigint generated always as identity primary key,
+  user_id         uuid not null references auth.users(id) on delete cascade,
+  hunt_slug       text not null,
+  elapsed_seconds int,
+  hints_used      int not null default 0,
+  wrong_answers   int not null default 0,
+  score           int not null default 0,
+  completed_at    timestamptz not null default now(),
+  unique (user_id, hunt_slug)
+);
+create index if not exists hunt_results_slug_score_idx on hunt_results (hunt_slug, score desc);
+
+-- Writes go only through this function: it derives the score server-side (so a
+-- client can't submit an arbitrary one) and keeps the player's best result.
+create or replace function submit_result(p_hunt_slug text, p_elapsed int, p_hints int, p_wrong int)
+returns int language plpgsql security definer set search_path = public as $$
+declare v_score int;
+begin
+  if auth.uid() is null then return null; end if;
+  v_score := greatest(0, 10000 - coalesce(p_elapsed, 0) / 2
+                              - coalesce(p_hints, 0) * 400
+                              - coalesce(p_wrong, 0) * 150);
+  insert into hunt_results (user_id, hunt_slug, elapsed_seconds, hints_used, wrong_answers, score)
+    values (auth.uid(), p_hunt_slug, p_elapsed, p_hints, p_wrong, v_score)
+  on conflict (user_id, hunt_slug) do update
+    set elapsed_seconds = excluded.elapsed_seconds,
+        hints_used      = excluded.hints_used,
+        wrong_answers   = excluded.wrong_answers,
+        score           = excluded.score,
+        completed_at    = now()
+    where excluded.score > hunt_results.score;
+  return v_score;
+end;
+$$;
+
+-- Public leaderboard: display name + stats only. No e-mail, no user_id, and
+-- only for published hunts. Runs as owner so it can read profiles/hunts.
+create or replace view leaderboard
+with (security_invoker = false) as
+  select r.hunt_slug,
+         h.title as hunt_title,
+         coalesce(nullif(p.display_name, ''), 'Névtelen kalandozó') as player,
+         r.elapsed_seconds, r.hints_used, r.wrong_answers, r.score, r.completed_at
+  from hunt_results r
+  join hunts h on h.slug = r.hunt_slug and h.status = 'published'
+  left join profiles p on p.user_id = r.user_id;
+
+-- ---------------------------------------------------------------------------
 -- Answer checking — server-side, never reveals the answer
 -- ---------------------------------------------------------------------------
 
@@ -212,7 +267,14 @@ alter table admin_users  enable row level security;
 alter table admin_emails enable row level security;
 alter table profiles        enable row level security;
 alter table activity_events enable row level security;
+alter table hunt_results    enable row level security;
 -- admin_emails: no policies, no grants → only SECURITY DEFINER trigger reads it
+
+-- hunt_results: a player reads only their own rows (admins read all); the
+-- public board is the `leaderboard` view. Writes go through submit_result().
+drop policy if exists hunt_results_read_own on hunt_results;
+create policy hunt_results_read_own on hunt_results for select
+  using (user_id = auth.uid() or is_admin());
 
 -- profiles / activity_events: a user sees only their own; admins see everyone.
 drop policy if exists profiles_read on profiles;
@@ -268,6 +330,8 @@ grant insert, update, delete on clues  to authenticated;
 grant select on admin_users to authenticated;
 grant select on profiles to authenticated;
 grant select, insert on activity_events to authenticated;
+grant select on hunt_results to authenticated;
+grant select on leaderboard to anon, authenticated;
 
 -- defense in depth: players never touch the base clues table (which holds the
 -- answer) — they read public_clues and guess via check_answer()
@@ -276,6 +340,7 @@ revoke all on table clues from anon;
 grant execute on function is_admin()               to anon, authenticated;
 grant execute on function check_answer(uuid, text) to anon, authenticated;
 grant execute on function admin_list_users()       to authenticated;
+grant execute on function submit_result(text, int, int, int) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Storage: hunt media (images / video / audio used inside card blocks)

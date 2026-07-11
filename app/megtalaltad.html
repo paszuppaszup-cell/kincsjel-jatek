@@ -161,7 +161,7 @@
   </div>
 
   <script type="module">
-    import { getPublishedHunt, getProgress, solvedCount, elapsedLabel, esc, applyThemeStyle, logEvent } from '../js/kincsjel.js';
+    import { getPublishedHunt, getProgress, solvedCount, elapsedLabel, elapsedSeconds, submitResult, esc, applyThemeStyle, logEvent } from '../js/kincsjel.js';
 
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(location.search);
@@ -194,6 +194,10 @@
 
       if (final) {
         logEvent('hunt_complete', { huntSlug: slug, detail: hunt ? hunt.title : null });
+        if (slug) {
+          const prog = getProgress(slug);
+          submitResult(slug, elapsedSeconds(slug), prog.hints || 0, prog.wrong || 0);
+        }
         $('celebrateBadge').textContent = 'PÁLYA TELJESÍTVE';
         $('celebrateTitle').textContent = 'Megtaláltad a kincset.';
         $('celebrateText').textContent = hunt

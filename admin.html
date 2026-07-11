@@ -345,6 +345,15 @@
               <input class="field__input" type="text" id="fLocation" placeholder="Pl. Belváros">
             </div>
             <div class="field">
+              <label class="field__label" for="fLat">Térkép — szélesség (lat)</label>
+              <input class="field__input" type="number" id="fLat" step="any" inputmode="decimal" placeholder="Pl. 47.4949">
+              <p class="field__helper">A pálya helye a térképen. Üresen hagyva nem jelenik meg a térképen.</p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="fLng">Térkép — hosszúság (lng)</label>
+              <input class="field__input" type="number" id="fLng" step="any" inputmode="decimal" placeholder="Pl. 19.0533">
+            </div>
+            <div class="field">
               <label class="field__label" for="fDifficulty">Nehézség</label>
               <select class="field__input" id="fDifficulty">
                 <option>Könnyű</option><option selected>Közepes</option><option>Nehéz</option>
@@ -696,6 +705,8 @@
       $('fTheme').value = '';
       applyPreviewThemeStyle();
       $('fLocation').value = '';
+      $('fLat').value = '';
+      $('fLng').value = '';
       $('fDifficulty').value = 'Közepes';
       $('fMinutes').value = '';
       $('fSort').value = String(hunts.length);
@@ -724,6 +735,8 @@
       $('fTheme').value = themeById(data.theme_id)?.slug || '';
       applyPreviewThemeStyle();
       $('fLocation').value = data.location_label || '';
+      $('fLat').value = data.lat ?? '';
+      $('fLng').value = data.lng ?? '';
       $('fDifficulty').value = data.difficulty || 'Közepes';
       $('fMinutes').value = data.estimated_minutes ?? '';
       $('fSort').value = data.sort ?? 0;
@@ -998,6 +1011,8 @@
         slug,
         theme_id: themeSlug ? (themeBySlug(themeSlug)?.id || null) : null,
         location_label: $('fLocation').value.trim() || null,
+        lat: $('fLat').value !== '' ? Number($('fLat').value) : null,
+        lng: $('fLng').value !== '' ? Number($('fLng').value) : null,
         difficulty: $('fDifficulty').value,
         estimated_minutes: $('fMinutes').value ? Number($('fMinutes').value) : null,
         sort: $('fSort').value ? Number($('fSort').value) : 0,

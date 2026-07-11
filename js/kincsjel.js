@@ -120,7 +120,7 @@ export async function listThemes() {
 export async function listPublishedHunts() {
   const { data, error } = await supabase
     .from('hunts')
-    .select('id,slug,title,summary,difficulty,estimated_minutes,location_label,sort,theme:themes(slug,name,style_preset,style_vars)')
+    .select('id,slug,title,summary,difficulty,estimated_minutes,location_label,lat,lng,sort,theme:themes(slug,name,style_preset,style_vars)')
     .eq('status', 'published')
     .order('sort');
   if (error) throw error;
@@ -194,6 +194,18 @@ export function addHint(slug) {
   p.hints = (p.hints || 0) + 1;
   saveProgress(slug, p);
   return p;
+}
+export function addWrong(slug) {
+  const p = ensureStarted(slug);
+  p.wrong = (p.wrong || 0) + 1;
+  saveProgress(slug, p);
+  return p;
+}
+// Whole-run elapsed time in seconds since the hunt was first opened.
+export function elapsedSeconds(slug) {
+  const p = getProgress(slug);
+  if (!p.startedAt) return 0;
+  return Math.max(0, Math.floor((Date.now() - p.startedAt) / 1000));
 }
 export function solvedCount(slug) {
   return (getProgress(slug).solved || []).length;
@@ -291,6 +303,45 @@ export async function logEvent(type, opts = {}) {
   } catch (err) {
     console.warn('logEvent failed', err);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Leaderboard (idő / pontszám)                                        */
+/* ------------------------------------------------------------------ */
+
+// Finalizes a completed run for the signed-in player. The score is computed
+// server-side and only the player's best result is kept. No-op for anon.
+export async function submitResult(huntSlug, elapsedSeconds, hints, wrong) {
+  try {
+    const { data } = await supabase.auth.getUser();
+    if (!data?.user) return null;
+    const { data: score, error } = await supabase.rpc('submit_result', {
+      p_hunt_slug: huntSlug,
+      p_elapsed: Math.max(0, Math.round(elapsedSeconds || 0)),
+      p_hints: Math.max(0, Math.round(hints || 0)),
+      p_wrong: Math.max(0, Math.round(wrong || 0)),
+    });
+    if (error) throw error;
+    return score;
+  } catch (err) {
+    console.warn('submitResult failed', err);
+    return null;
+  }
+}
+
+// Public leaderboard rows, best score first. Pass a hunt slug to scope it to
+// one hunt, or nothing for the combined board.
+export async function getLeaderboard(huntSlug, limit = 100) {
+  let q = supabase
+    .from('leaderboard')
+    .select('hunt_slug,hunt_title,player,elapsed_seconds,hints_used,wrong_answers,score,completed_at')
+    .order('score', { ascending: false })
+    .order('elapsed_seconds', { ascending: true })
+    .limit(limit);
+  if (huntSlug) q = q.eq('hunt_slug', huntSlug);
+  const { data, error } = await q;
+  if (error) throw error;
+  return data || [];
 }
 
 /* ------------------------------------------------------------------ */

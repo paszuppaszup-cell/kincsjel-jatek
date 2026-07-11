@@ -45,7 +45,7 @@ export async function getPublishedHunt(slug) {
 export async function getPublicClues(huntId) {
   const { data, error } = await supabase
     .from('public_clues')
-    .select('id,position,label,puzzle_text,hint_text,location_meta')
+    .select('id,position,label,puzzle_text,hint_text,location_meta,blocks,buttons,has_answer')
     .eq('hunt_id', huntId).order('position');
   if (error) throw error;
   return data;
@@ -105,10 +105,34 @@ export function solvedCount(slug) {
   return (getProgress(slug).solved || []).length;
 }
 // first unsolved position given a clue count; returns count+1 if all solved
+// (fallback for legacy/strictly-linear progress with no explicit pointer)
 export function currentPosition(slug, total) {
   const solved = new Set(getProgress(slug).solved || []);
   for (let i = 1; i <= total; i++) if (!solved.has(i)) return i;
   return total + 1;
+}
+// Explicit "where the player should land next" pointer — needed because a
+// card's button can jump anywhere, not just to the next position, so
+// "first unsolved" is no longer a reliable guess.
+export function setCurrent(slug, position) {
+  const p = ensureStarted(slug);
+  p.current = position;
+  saveProgress(slug, p);
+  return p;
+}
+export function getCurrent(slug, total) {
+  const p = getProgress(slug);
+  if (p.current) return Math.min(p.current, total);
+  return currentPosition(slug, total);
+}
+export function markDone(slug) {
+  const p = ensureStarted(slug);
+  p.done = true;
+  saveProgress(slug, p);
+  return p;
+}
+export function isDone(slug) {
+  return !!getProgress(slug).done;
 }
 export function elapsedLabel(slug) {
   const p = getProgress(slug);
@@ -145,6 +169,23 @@ export async function isAdmin() {
   const { data, error } = await supabase.rpc('is_admin');
   if (error) return false;
   return data === true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Media storage (admin uploads for card blocks)                      */
+/* ------------------------------------------------------------------ */
+
+const MEDIA_BUCKET = 'hunt-media';
+
+// Uploads a file under hunt/clue/block scoped path and returns its public URL.
+export async function uploadCardMedia(huntId, clueId, blockId, file) {
+  const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const path = `${huntId}/${clueId}/${blockId}.${ext}`;
+  const { error } = await supabase.storage.from(MEDIA_BUCKET)
+    .upload(path, file, { upsert: true, cacheControl: '3600' });
+  if (error) throw error;
+  const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);
+  return data.publicUrl;
 }
 
 /* ------------------------------------------------------------------ */

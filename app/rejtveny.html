@@ -3,92 +3,79 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>3. Jel — Rejtvény | KINCSJEL</title>
-  <meta name="description" content="A harmadik jel rejtvényszövege — fejtsd meg, kérj segítséget, ha elakadsz, és küldd be a választ, amit a helyszínen találtál.">
+  <title>Rejtvény — KINCSJEL · Éjjeli Jel</title>
+  <meta name="description" content="A jel rejtvényszövege — fejtsd meg, kérj segítséget, ha elakadsz, és küldd be a választ, amit a helyszínen találtál.">
   <link rel="stylesheet" href="../styles/tokens.css">
   <link rel="stylesheet" href="../styles/components.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
-    /* ---------- page-specific layout: composed only from tokens.css variables ---------- */
-
     .visually-hidden-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 
-    .visually-hidden {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    /* topbar */
     .topbar__group { display: flex; align-items: center; gap: var(--space-2); }
     .topbar__back {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: var(--tap-min);
-      height: var(--tap-min);
+      display: inline-flex; align-items: center; justify-content: center;
+      width: var(--tap-min); height: var(--tap-min);
       margin-left: calc(var(--space-2) * -1);
-      color: var(--parchment);
-      border-radius: var(--radius-sm);
-      text-decoration: none;
-      transition: color var(--dur-base) var(--ease-out);
+      color: var(--parchment); border-radius: var(--radius-sm);
+      text-decoration: none; transition: color var(--dur-base) var(--ease-out);
     }
     .topbar__back svg { width: 22px; height: 22px; }
     .topbar__back:hover { color: var(--signal); }
 
-    /* puzzle card */
-    .puzzle__text {
-      color: var(--parchment-soft);
-      font-size: var(--text-base);
-      margin: 0 0 var(--space-4);
-    }
-    .puzzle__text--meta {
-      color: var(--cipher);
-      font-size: var(--text-sm);
-      margin: 0 0 var(--space-4);
-    }
-    .puzzle__badge-row { margin: 0; }
+    .puzzle__badge-row { margin: 0 0 var(--space-2); }
 
-    /* hint disclosure */
-    .hint-block {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: var(--space-3);
+    /* ---- content blocks ---- */
+    .block-stream { display: flex; flex-direction: column; gap: var(--space-4); }
+    .block--text { color: var(--parchment-soft); font-size: var(--text-base); margin: 0; white-space: pre-wrap; }
+    .block--image img, .block--video video {
+      width: 100%; border-radius: var(--radius-md); border: 1px solid var(--signal-dim); display: block;
     }
+    .block--audio audio { width: 100%; }
+
+    /* ---- sliding puzzle ---- */
+    .puzzle-gate { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+    .puzzle-gate__status { font-size: var(--text-sm); color: var(--cipher); margin: 0; }
+    .puzzle-gate__status.is-solved { color: var(--success); }
+    .slide-puzzle {
+      display: grid; gap: 2px;
+      width: 100%; max-width: 340px; aspect-ratio: 1 / 1;
+      background: var(--void-deep); border: 1px solid var(--signal-dim);
+      border-radius: var(--radius-md); overflow: hidden;
+    }
+    .slide-puzzle__tile {
+      border: none; padding: 0; cursor: pointer;
+      background-color: var(--void-raised); background-repeat: no-repeat;
+      transition: filter var(--dur-fast) var(--ease-out);
+    }
+    .slide-puzzle__tile:hover { filter: brightness(1.08); }
+    .slide-puzzle__tile.is-empty { background: var(--void-deep); cursor: default; }
+    .slide-puzzle.is-solved .slide-puzzle__tile { cursor: default; }
+
+    /* ---- hint disclosure ---- */
+    .hint-block { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
     .hint {
-      margin: 0;
-      padding: var(--space-4);
-      border: 1px solid var(--cipher-dim);
-      border-radius: var(--radius-md);
-      color: var(--parchment-soft);
-      font-size: var(--text-sm);
+      margin: 0; padding: var(--space-4); border: 1px solid var(--cipher-dim);
+      border-radius: var(--radius-md); color: var(--parchment-soft); font-size: var(--text-sm);
     }
     @media (prefers-reduced-motion: no-preference) {
       .hint:not([hidden]) { animation: hint-in var(--dur-base) var(--ease-out); }
     }
-    @keyframes hint-in {
-      from { opacity: 0; transform: translateY(-6px); }
-      to { opacity: 1; transform: none; }
-    }
+    @keyframes hint-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
-    /* form */
     .valasz-form { display: flex; flex-direction: column; gap: var(--space-4); }
 
-    /* placeholder tabbar items (no page behind them yet) */
+    /* ---- custom navigation buttons ---- */
+    .nav-buttons { display: flex; flex-direction: column; gap: var(--space-3); }
+
+    .gate-note { color: var(--ash); font-size: var(--text-xs); margin: 0; }
+
     .tabbar__item:disabled { opacity: 0.4; cursor: not-allowed; }
   </style>
 </head>
 <body>
   <div class="screen">
 
-    <!-- ---------- ikon-sprite: ugyanaz a hatszög-rúna és vonalas ikonkészlet, mint a többi oldalon ---------- -->
     <svg class="visually-hidden-sprite" aria-hidden="true">
       <defs>
         <symbol id="icon-rune" viewBox="0 0 48 48">
@@ -113,7 +100,6 @@
       </defs>
     </svg>
 
-    <!-- ---------- TOPBAR ---------- -->
     <header class="topbar">
       <div class="topbar__group">
         <a class="topbar__back" id="backLink" href="aktiv-vadaszat.html" aria-label="Vissza az aktív vadászathoz">
@@ -127,14 +113,12 @@
     <main class="screen__body">
       <h1 class="visually-hidden">Rejtvény, segítség és a válasz beküldése</h1>
 
-      <!-- ---------- REJTVÉNY ---------- -->
       <section class="puzzle card card--raised reveal" aria-labelledby="rejtveny-cim">
-        <span class="card__label" id="rejtveny-cim">A rejtvény szövege</span>
-        <p class="puzzle__text" id="puzzleText">Betöltés…</p>
+        <span class="card__label visually-hidden" id="rejtveny-cim">A nyom tartalma</span>
         <p class="puzzle__badge-row" id="puzzleBadgeWrap" hidden><span class="badge badge--cipher" id="puzzleBadge"></span></p>
+        <div class="block-stream" id="blockStream"></div>
       </section>
 
-      <!-- ---------- SEGÍTSÉG (progressive disclosure) ---------- -->
       <div class="hint-block" id="hintBlock" hidden>
         <button type="button" class="btn btn--ghost" id="hint-toggle" aria-expanded="false" aria-controls="hint-text">
           Kérek egy segítséget
@@ -142,8 +126,10 @@
         <p class="hint" id="hint-text" hidden></p>
       </div>
 
-      <!-- ---------- VÁLASZ BEKÜLDÉSE ---------- -->
-      <form class="valasz-form" id="valasz-form" novalidate>
+      <p class="gate-note" id="gateNote" hidden>Oldd meg a kirakót a folytatáshoz.</p>
+
+      <!-- classic answer challenge (optional) -->
+      <form class="valasz-form" id="valasz-form" novalidate hidden>
         <div class="field" id="valasz-field">
           <label class="field__label" for="valasz">A válaszod</label>
           <input class="field__input" type="text" id="valasz" name="valasz" autocomplete="off" placeholder="Írd be, amit a köveken találtál…" aria-describedby="valasz-helper">
@@ -151,9 +137,14 @@
         </div>
         <button type="submit" class="btn btn--primary btn--block" id="valasz-submit">Beküldöm</button>
       </form>
+
+      <!-- custom navigation buttons (optional) -->
+      <div class="nav-buttons" id="navButtons" hidden></div>
+
+      <!-- default continue button, shown only if there's no answer and no custom buttons -->
+      <button type="button" class="btn btn--primary btn--block" id="defaultContinue" hidden>Tovább</button>
     </main>
 
-    <!-- ---------- TABBAR ---------- -->
     <nav class="tabbar" aria-label="Fő navigáció">
       <a class="tabbar__item" href="../index.html">
         <svg aria-hidden="true"><use href="#icon-compass"></use></svg>
@@ -173,7 +164,7 @@
 
   <script type="module">
     import { getPublishedHunt, getPublicClues, checkAnswer, markSolved,
-             addHint, ensureStarted, solvedCount, esc } from '../js/kincsjel.js';
+             setCurrent, markDone, addHint, ensureStarted, esc } from '../js/kincsjel.js';
 
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(location.search);
@@ -196,11 +187,160 @@
     const helper = $('valasz-helper');
     const submitBtn = $('valasz-submit');
     let currentClue = null, total = 0;
+    let pendingPuzzles = 0; // number of unsolved gate puzzles on this card
 
     function fail(msg) {
-      $('puzzleText').textContent = msg;
-      form.hidden = true;
+      $('blockStream').innerHTML = `<p class="block--text">${esc(msg)}</p>`;
       $('backLink').href = slug ? `aktiv-vadaszat.html?hunt=${encodeURIComponent(slug)}` : '../index.html';
+    }
+
+    function setGateEnabled(enabled) {
+      submitBtn.disabled = !enabled;
+      $('gateNote').hidden = enabled;
+      $('navButtons').querySelectorAll('button').forEach((b) => { b.disabled = !enabled; });
+      $('defaultContinue').disabled = !enabled;
+    }
+
+    /* ---------- block rendering ---------- */
+    function renderBlocks(blocks) {
+      const stream = $('blockStream');
+      stream.innerHTML = '';
+      pendingPuzzles = 0;
+      (blocks || []).forEach((b) => {
+        const el = document.createElement('div');
+        el.className = 'block block--' + b.type;
+        if (b.type === 'text' && b.text) {
+          el.innerHTML = `<p class="block--text">${esc(b.text)}</p>`;
+          stream.appendChild(el);
+        } else if (b.type === 'image' && b.url) {
+          el.innerHTML = `<img src="${esc(b.url)}" alt="${esc(b.alt || '')}">`;
+          stream.appendChild(el);
+        } else if (b.type === 'video' && b.url) {
+          el.innerHTML = `<video src="${esc(b.url)}" controls playsinline></video>`;
+          stream.appendChild(el);
+        } else if (b.type === 'audio' && b.url) {
+          el.innerHTML = `<audio src="${esc(b.url)}" controls></audio>`;
+          stream.appendChild(el);
+        } else if (b.type === 'puzzle' && b.image_url) {
+          pendingPuzzles++;
+          el.appendChild(buildSlidePuzzle(b));
+          stream.appendChild(el);
+        }
+      });
+      if (!stream.children.length) {
+        stream.innerHTML = '<p class="block--text">Ehhez a nyomhoz még nincs tartalom feltöltve.</p>';
+      }
+      setGateEnabled(pendingPuzzles === 0);
+    }
+
+    /* ---------- sliding tile puzzle ---------- */
+    function buildSlidePuzzle(block) {
+      const n = block.grid === 4 ? 4 : 3;
+      const total = n * n;
+      const wrap = document.createElement('div');
+      wrap.className = 'puzzle-gate';
+      const status = document.createElement('p');
+      status.className = 'puzzle-gate__status';
+      status.textContent = 'Csúsztasd a kockákat, amíg ki nem rakod a képet.';
+      const grid = document.createElement('div');
+      grid.className = 'slide-puzzle';
+      grid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+      wrap.appendChild(status);
+      wrap.appendChild(grid);
+
+      let order = shuffledSolvable(n);
+      let solved = false;
+
+      function draw() {
+        grid.innerHTML = '';
+        order.forEach((tile, idx) => {
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'slide-puzzle__tile' + (tile === 0 ? ' is-empty' : '');
+          if (tile !== 0) {
+            const r = Math.floor((tile - 1) / n), c = (tile - 1) % n;
+            cell.style.backgroundImage = `url(${block.image_url})`;
+            cell.style.backgroundSize = `${n * 100}% ${n * 100}%`;
+            cell.style.backgroundPosition = `${(c * 100) / (n - 1)}% ${(r * 100) / (n - 1)}%`;
+          }
+          cell.disabled = solved;
+          cell.addEventListener('click', () => tryMove(idx));
+          grid.appendChild(cell);
+        });
+      }
+      function tryMove(idx) {
+        if (solved) return;
+        const emptyIdx = order.indexOf(0);
+        const r1 = Math.floor(idx / n), c1 = idx % n;
+        const r2 = Math.floor(emptyIdx / n), c2 = emptyIdx % n;
+        if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return;
+        [order[idx], order[emptyIdx]] = [order[emptyIdx], order[idx]];
+        draw();
+        if (isSolved()) {
+          solved = true;
+          grid.classList.add('is-solved');
+          status.textContent = 'Megoldva ✓';
+          status.classList.add('is-solved');
+          pendingPuzzles = Math.max(0, pendingPuzzles - 1);
+          setGateEnabled(pendingPuzzles === 0);
+        }
+      }
+      function isSolved() {
+        for (let i = 0; i < total - 1; i++) if (order[i] !== i + 1) return false;
+        return order[total - 1] === 0;
+      }
+      draw();
+      return wrap;
+    }
+
+    function shuffledSolvable(n) {
+      const total = n * n;
+      let arr;
+      let tries = 0;
+      do {
+        arr = Array.from({ length: total - 1 }, (_, i) => i + 1);
+        arr.push(0);
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        tries++;
+      } while ((isAlreadySolved(arr) || !isSolvable(arr, n)) && tries < 200);
+      return arr;
+    }
+    function isAlreadySolved(arr) {
+      for (let i = 0; i < arr.length - 1; i++) if (arr[i] !== i + 1) return false;
+      return true;
+    }
+    function isSolvable(arr, n) {
+      const flat = arr.filter((v) => v !== 0);
+      let inversions = 0;
+      for (let i = 0; i < flat.length; i++) for (let j = i + 1; j < flat.length; j++) if (flat[i] > flat[j]) inversions++;
+      if (n % 2 === 1) return inversions % 2 === 0;
+      const rowFromBottom = n - Math.floor(arr.indexOf(0) / n);
+      return rowFromBottom % 2 === 0 ? inversions % 2 === 1 : inversions % 2 === 0;
+    }
+
+    /* ---------- navigation / advancing ---------- */
+    function advance(target) {
+      markSolved(slug, pos);
+      let nextPos = null;
+      if (target === 'end') {
+        nextPos = null;
+      } else if (!target || target === 'next') {
+        nextPos = pos + 1;
+      } else {
+        const n = Number(target);
+        nextPos = Number.isNaN(n) ? pos + 1 : n;
+      }
+      const q = `hunt=${encodeURIComponent(slug)}&pos=${pos}&total=${total}`;
+      if (nextPos === null || nextPos > total) {
+        markDone(slug);
+        location.href = `megtalaltad.html?${q}&final=1`;
+      } else {
+        setCurrent(slug, nextPos);
+        location.href = `megtalaltad.html?${q}`;
+      }
     }
 
     async function main() {
@@ -220,7 +360,7 @@
       $('backLink').href = `aktiv-vadaszat.html?hunt=${encodeURIComponent(slug)}`;
       $('clueLabel').textContent = (currentClue.label || (pos + '. jel')).toUpperCase();
       $('progressMeta').textContent = pos + ' / ' + total;
-      $('puzzleText').textContent = currentClue.puzzle_text;
+
       if (currentClue.location_meta) {
         $('puzzleBadge').textContent = currentClue.location_meta;
         $('puzzleBadgeWrap').hidden = false;
@@ -229,6 +369,30 @@
         $('hint-text').textContent = currentClue.hint_text;
         $('hintBlock').hidden = false;
       }
+
+      renderBlocks(currentClue.blocks);
+
+      const hasButtons = Array.isArray(currentClue.buttons) && currentClue.buttons.length > 0;
+      if (currentClue.has_answer) {
+        form.hidden = false;
+      }
+      if (hasButtons) {
+        const wrap = $('navButtons');
+        wrap.hidden = false;
+        currentClue.buttons.forEach((b) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn--primary btn--block';
+          btn.textContent = b.label || 'Tovább';
+          btn.addEventListener('click', () => advance(b.target));
+          wrap.appendChild(btn);
+        });
+      }
+      if (!currentClue.has_answer && !hasButtons) {
+        $('defaultContinue').hidden = false;
+        $('defaultContinue').addEventListener('click', () => advance('next'));
+      }
+      setGateEnabled(pendingPuzzles === 0);
     }
 
     // hint disclosure
@@ -249,6 +413,7 @@
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (pendingPuzzles > 0) return;
       const value = input.value.trim();
       if (!value) {
         field.classList.remove('field--success'); field.classList.add('field--error');
@@ -274,13 +439,7 @@
       helper.textContent = 'Helyes. A jel felfénylik — irány a következő állomás.';
       helper.hidden = false; input.setAttribute('readonly', 'true');
       submitBtn.textContent = 'Rendben ✓';
-      markSolved(slug, pos);
-
-      const done = solvedCount(slug) >= total;
-      setTimeout(() => {
-        const q = `hunt=${encodeURIComponent(slug)}&pos=${pos}&total=${total}`;
-        location.href = done ? `megtalaltad.html?${q}&final=1` : `megtalaltad.html?${q}`;
-      }, 850);
+      setTimeout(() => advance('next'), 850);
     });
 
     main();

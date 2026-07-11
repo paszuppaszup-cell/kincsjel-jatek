@@ -133,7 +133,7 @@
 
   <script type="module">
     import { getPublishedHunt, getPublicClues, getProgress, ensureStarted,
-             currentPosition, solvedCount, elapsedLabel, esc } from '../js/kincsjel.js';
+             getCurrent, isDone, solvedCount, elapsedLabel, esc } from '../js/kincsjel.js';
 
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(location.search);
@@ -169,6 +169,20 @@
       return svg + '</svg>';
     }
 
+    function clueTeaserText(clue) {
+      const textBlock = (clue.blocks || []).find((b) => b.type === 'text' && b.text);
+      if (textBlock) {
+        const t = textBlock.text.trim();
+        return t.length > 160 ? t.slice(0, 157) + '…' : t;
+      }
+      const kind = (clue.blocks || [])[0]?.type;
+      if (kind === 'image') return 'Egy kép vár a nyom megfejtéséhez.';
+      if (kind === 'video') return 'Egy videó vár a nyom megfejtéséhez.';
+      if (kind === 'audio') return 'Egy hangfelvétel vár a nyom megfejtéséhez.';
+      if (kind === 'puzzle') return 'Egy kirakó vár rád, mielőtt továbbléphetsz.';
+      return 'Nyisd meg a nyomot a részletekért.';
+    }
+
     async function main() {
       if (!slug) { fail('Nincs megadva pálya.'); return; }
       let hunt, clues;
@@ -183,14 +197,15 @@
       ensureStarted(slug);
       const total = clues.length;
       const solved = solvedCount(slug);
-      const pos = currentPosition(slug, total);  // 1-based; total+1 if all solved
+      const done = isDone(slug);
+      const pos = getCurrent(slug, total);  // 1-based; explicit pointer, branch-aware
 
       $('huntTitle').textContent = hunt.title;
       $('progressMeta').textContent = solved + ' / ' + total + ' JEL';
-      $('pathMapWrap').innerHTML = buildPathSvg(total, solved);
+      $('pathMapWrap').innerHTML = buildPathSvg(total, done ? total : solved);
 
       const remaining = total - solved;
-      if (pos > total) {
+      if (done) {
         $('pathCaption').innerHTML = `<strong>${total} jel</strong> megfejtve · a nyomvonal a végére ért`;
       } else {
         $('pathCaption').innerHTML =
@@ -198,10 +213,10 @@
           (remaining - 1 > 0 ? ` · <strong>${remaining - 1} jel</strong> még sötétben vár` : '');
       }
 
-      if (pos <= total) {
-        const clue = clues.find((c) => c.position === pos) || clues[solved];
+      if (!done) {
+        const clue = clues.find((c) => c.position === pos) || clues[0];
         $('clueLabel').textContent = clue.label || (clue.position + '. jel');
-        $('clueTeaser').textContent = clue.puzzle_text;
+        $('clueTeaser').textContent = clueTeaserText(clue);
         if (clue.location_meta) { $('clueBadge').textContent = clue.location_meta; $('clueBadgeWrap').hidden = false; }
         $('clueCta').href = `rejtveny.html?hunt=${encodeURIComponent(slug)}&pos=${clue.position}`;
         $('clueCard').hidden = false;

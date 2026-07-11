@@ -44,10 +44,14 @@ create table if not exists clues (
   hunt_id        uuid not null references hunts(id) on delete cascade,
   position       int  not null,
   label          text,
-  puzzle_text    text not null,
+  puzzle_text    text,                    -- legacy single-paragraph body (pre-blocks)
   hint_text      text,
   location_meta  text,
-  answer         text not null,           -- SECRET: never granted to anon
+  answer         text,                    -- SECRET: never granted to anon. Optional — not every card is a riddle.
+  -- Ordered content blocks: [{id, type: 'text'|'image'|'video'|'audio'|'puzzle', ...}]
+  blocks         jsonb not null default '[]'::jsonb,
+  -- Custom navigation buttons: [{id, label, target: 'next' | <position:int>}]
+  buttons        jsonb not null default '[]'::jsonb,
   created_at     timestamptz not null default now(),
   unique (hunt_id, position)
 );
@@ -134,7 +138,9 @@ $$;
 create or replace view public_clues
 with (security_invoker = false) as
   select c.id, c.hunt_id, c.position, c.label,
-         c.puzzle_text, c.hint_text, c.location_meta
+         c.puzzle_text, c.hint_text, c.location_meta,
+         c.blocks, c.buttons,
+         (c.answer is not null and btrim(c.answer) <> '') as has_answer
   from clues c
   join hunts h on h.id = c.hunt_id
   where h.status = 'published';
@@ -196,6 +202,30 @@ revoke all on table clues from anon;
 
 grant execute on function is_admin()               to anon, authenticated;
 grant execute on function check_answer(uuid, text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Storage: hunt media (images / video / audio used inside card blocks)
+-- ---------------------------------------------------------------------------
+
+insert into storage.buckets (id, name, public)
+values ('hunt-media', 'hunt-media', true)
+on conflict (id) do nothing;
+
+drop policy if exists "hunt-media public read" on storage.objects;
+create policy "hunt-media public read" on storage.objects
+  for select using (bucket_id = 'hunt-media');
+
+drop policy if exists "hunt-media admin insert" on storage.objects;
+create policy "hunt-media admin insert" on storage.objects
+  for insert with check (bucket_id = 'hunt-media' and is_admin());
+
+drop policy if exists "hunt-media admin update" on storage.objects;
+create policy "hunt-media admin update" on storage.objects
+  for update using (bucket_id = 'hunt-media' and is_admin());
+
+drop policy if exists "hunt-media admin delete" on storage.objects;
+create policy "hunt-media admin delete" on storage.objects
+  for delete using (bucket_id = 'hunt-media' and is_admin());
 
 -- refresh PostgREST schema cache
 notify pgrst, 'reload schema';

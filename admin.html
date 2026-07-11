@@ -83,6 +83,42 @@
 
     .empty-hint { color:var(--ash); font-size:var(--text-sm); }
     [hidden] { display:none !important; }
+
+    /* ---- content-block builder ---- */
+    .subhead {
+      display:flex; align-items:center; justify-content:space-between; gap:var(--space-2);
+      margin: var(--space-2) 0;
+    }
+    .subhead__title { font-size:var(--text-base); font-weight:600; margin:0; }
+    .subhead__hint { color:var(--ash); font-size:var(--text-xs); margin:0 0 var(--space-2); }
+
+    .add-block-row { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-bottom:var(--space-3); }
+    .add-block-row .btn { font-size:var(--text-xs); padding:0.55rem 0.85rem; min-height:auto; }
+
+    .block-list { display:flex; flex-direction:column; gap:var(--space-3); }
+    .block-item {
+      display:flex; flex-direction:column; gap:var(--space-2);
+      padding:var(--space-3); border:1px solid var(--cipher-dim);
+      border-radius:var(--radius-sm); background:var(--void-deep);
+    }
+    .block-item__head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); }
+    .block-item__type {
+      font-family:var(--font-mono); font-size:var(--text-xs);
+      letter-spacing:0.05em; text-transform:uppercase; color:var(--cipher);
+    }
+    .block-item__body { display:flex; flex-direction:column; gap:var(--space-2); }
+    .block-media-preview { max-width:100%; max-height:160px; border-radius:var(--radius-sm); display:block; }
+    .upload-status { font-size:var(--text-xs); color:var(--ash); margin:0; }
+    .upload-status.err { color:var(--danger); }
+
+    /* ---- button (navigation) builder ---- */
+    .button-list { display:flex; flex-direction:column; gap:var(--space-2); }
+    .button-row {
+      display:flex; gap:var(--space-2); align-items:flex-end; flex-wrap:wrap;
+      padding:var(--space-3); border:1px solid var(--signal-dim);
+      border-radius:var(--radius-sm);
+    }
+    .button-row .field { flex:1; min-width:150px; margin:0; }
   </style>
 </head>
 <body>
@@ -113,7 +149,7 @@
         </div>
         <button class="btn btn--primary btn--block" type="submit" id="authSubmit">Belépek</button>
         <p class="auth-msg" id="authMsg" hidden></p>
-        <p class="auth-hint" id="authHint">Első alkalommal regisztrálj — az első regisztráló lesz az admin.</p>
+        <p class="auth-hint" id="authHint">Csak az előre engedélyezett e-mail cím kap admin jogot regisztráláskor.</p>
       </form>
     </div>
   </section>
@@ -213,7 +249,7 @@
   </main>
 
   <script type="module">
-    import { supabase, signIn, signUp, signOut, currentUser, isAdmin, listThemes, esc }
+    import { supabase, signIn, signUp, signOut, currentUser, isAdmin, listThemes, esc, uploadCardMedia }
       from './js/kincsjel.js';
 
     const $ = (id) => document.getElementById(id);
@@ -477,7 +513,11 @@
       const { data, error } = await supabase.from('clues')
         .select('*').eq('hunt_id', currentHuntId).order('position');
       if (error) { alert('Hiba a nyomok betöltésekor: ' + error.message); return; }
-      clues = data || [];
+      clues = (data || []).map((c) => ({
+        ...c, _persisted: true,
+        blocks: Array.isArray(c.blocks) ? c.blocks : [],
+        buttons: Array.isArray(c.buttons) ? c.buttons : []
+      }));
       renderClues();
     }
 
@@ -488,10 +528,31 @@
       $('addClueBtn').disabled = !canEdit;
       if (!canEdit) { list.innerHTML = ''; return; }
       list.innerHTML = clues.map((c, i) => clueBlock(c, i)).join('');
+
       list.querySelectorAll('[data-act]').forEach((btn) => {
         btn.addEventListener('click', () => clueAction(btn.dataset.act, Number(btn.dataset.i)));
       });
+      list.querySelectorAll('[data-addblock]').forEach((btn) => {
+        btn.addEventListener('click', () => addBlock(Number(btn.dataset.i), btn.dataset.addblock));
+      });
+      list.querySelectorAll('[data-bact]').forEach((btn) => {
+        btn.addEventListener('click', () => blockAction(btn.dataset.bact, Number(btn.dataset.ci), Number(btn.dataset.bi)));
+      });
+      list.querySelectorAll('[data-bupload]').forEach((input) => {
+        input.addEventListener('change', () => {
+          const file = input.files && input.files[0];
+          if (file) uploadBlockFile(Number(input.dataset.ci), Number(input.dataset.bi), input.dataset.bupload, file);
+        });
+      });
+      list.querySelectorAll('[data-addbutton]').forEach((btn) => {
+        btn.addEventListener('click', () => addButton(Number(btn.dataset.i)));
+      });
+      list.querySelectorAll('[data-btnact]').forEach((btn) => {
+        btn.addEventListener('click', () => buttonAction(btn.dataset.btnact, Number(btn.dataset.ci), Number(btn.dataset.bi)));
+      });
     }
+
+    const BLOCK_TYPE_LABEL = { text: 'Szöveg', image: 'Kép', video: 'Videó', audio: 'Hang', puzzle: 'Csúsztatós kirakó' };
 
     function clueBlock(c, i) {
       return `
@@ -509,25 +570,118 @@
           <input class="field__input" data-f="label" data-i="${i}" value="${esc(c.label || '')}" placeholder="Pl. ${c.position}. jel">
         </div>
         <div class="field">
-          <label class="field__label">Rejtvény szövege</label>
-          <textarea class="field__input" data-f="puzzle_text" data-i="${i}">${esc(c.puzzle_text || '')}</textarea>
-        </div>
-        <div class="field">
-          <label class="field__label">Segítség (opcionális)</label>
-          <textarea class="field__input" data-f="hint_text" data-i="${i}">${esc(c.hint_text || '')}</textarea>
-        </div>
-        <div class="field">
           <label class="field__label">Helyszín-címke (opcionális)</label>
           <input class="field__input" data-f="location_meta" data-i="${i}" value="${esc(c.location_meta || '')}" placeholder="Pl. Belváros · alkonyat után">
         </div>
-        <div class="field">
-          <label class="field__label">Helyes válasz</label>
-          <input class="field__input" data-f="answer" data-i="${i}" value="${esc(c.answer || '')}" placeholder="A megoldás szava">
+
+        <div>
+          <p class="subhead__title">Tartalom blokkok</p>
+          <p class="subhead__hint">Ezek jelennek meg a játékosnak, a megadott sorrendben.</p>
+          <div class="add-block-row">
+            <button type="button" class="btn btn--ghost" data-addblock="text" data-i="${i}">+ Szöveg</button>
+            <button type="button" class="btn btn--ghost" data-addblock="image" data-i="${i}">+ Kép</button>
+            <button type="button" class="btn btn--ghost" data-addblock="video" data-i="${i}">+ Videó</button>
+            <button type="button" class="btn btn--ghost" data-addblock="audio" data-i="${i}">+ Hang</button>
+            <button type="button" class="btn btn--ghost" data-addblock="puzzle" data-i="${i}">+ Csúsztatós kirakó</button>
+          </div>
+          <div class="block-list">
+            ${(c.blocks || []).map((b, bi) => blockItem(i, b, bi, (c.blocks || []).length)).join('') || '<p class="empty-hint">Még nincs tartalom blokk — adj hozzá legalább egyet.</p>'}
+          </div>
         </div>
+
+        <div>
+          <p class="subhead__title">Gombok (egyéni navigáció, opcionális)</p>
+          <p class="subhead__hint">Ha üres, a nyom a szokásos módon a következőre lép (vagy a válasz beküldése után). Gombbal bármelyik másik nyomra ugorhatsz.</p>
+          <div class="button-list">
+            ${(c.buttons || []).map((b, bi) => buttonRow(i, b, bi)).join('')}
+          </div>
+          <button type="button" class="btn btn--ghost" data-addbutton="1" data-i="${i}" style="margin-top:var(--space-2);">+ Új gomb</button>
+        </div>
+
+        <div>
+          <p class="subhead__title">Klasszikus rejtvény (opcionális)</p>
+          <p class="subhead__hint">Ha kitöltöd a választ, a játékos egy beküldhető mezőt lát a tartalom alatt.</p>
+          <div class="field">
+            <label class="field__label">Segítség (opcionális)</label>
+            <textarea class="field__input" data-f="hint_text" data-i="${i}">${esc(c.hint_text || '')}</textarea>
+          </div>
+          <div class="field">
+            <label class="field__label">Helyes válasz</label>
+            <input class="field__input" data-f="answer" data-i="${i}" value="${esc(c.answer || '')}" placeholder="Hagyd üresen, ha nincs beírandó válasz">
+          </div>
+        </div>
+
         <div class="editor__actions">
           <button type="button" class="btn btn--primary" data-act="save" data-i="${i}">Nyom mentése</button>
           <span class="save-note" data-note="${i}"></span>
         </div>
+      </div>`;
+    }
+
+    function blockItem(ci, b, bi, total) {
+      const head = `
+        <div class="block-item__head">
+          <span class="block-item__type">${esc(BLOCK_TYPE_LABEL[b.type] || b.type)}</span>
+          <span class="clue-tools">
+            <button type="button" class="icon-btn" data-bact="up" data-ci="${ci}" data-bi="${bi}" ${bi === 0 ? 'disabled' : ''} aria-label="Feljebb">▲</button>
+            <button type="button" class="icon-btn" data-bact="down" data-ci="${ci}" data-bi="${bi}" ${bi === total - 1 ? 'disabled' : ''} aria-label="Lejjebb">▼</button>
+            <button type="button" class="icon-btn" data-bact="del" data-ci="${ci}" data-bi="${bi}" aria-label="Törlés">✕</button>
+          </span>
+        </div>`;
+      let body = '';
+      if (b.type === 'text') {
+        body = `<textarea class="field__input" data-bf="text" data-ci="${ci}" data-bi="${bi}" placeholder="Szöveg, ami a játékosnak megjelenik…">${esc(b.text || '')}</textarea>`;
+      } else if (b.type === 'image') {
+        body = `
+          <input type="file" accept="image/*" data-bupload="image" data-ci="${ci}" data-bi="${bi}">
+          <p class="upload-status" data-bstatus="${ci}:${bi}"></p>
+          ${b.url ? `<img class="block-media-preview" src="${esc(b.url)}" alt="">` : '<p class="empty-hint">Nincs még feltöltött kép.</p>'}
+          <input class="field__input" data-bf="alt" data-ci="${ci}" data-bi="${bi}" value="${esc(b.alt || '')}" placeholder="Alternatív szöveg / képaláírás">`;
+      } else if (b.type === 'video') {
+        body = `
+          <input type="file" accept="video/*" data-bupload="video" data-ci="${ci}" data-bi="${bi}">
+          <p class="upload-status" data-bstatus="${ci}:${bi}"></p>
+          ${b.url ? `<video class="block-media-preview" src="${esc(b.url)}" controls></video>` : '<p class="empty-hint">Nincs még feltöltött videó.</p>'}`;
+      } else if (b.type === 'audio') {
+        body = `
+          <input type="file" accept="audio/*" data-bupload="audio" data-ci="${ci}" data-bi="${bi}">
+          <p class="upload-status" data-bstatus="${ci}:${bi}"></p>
+          ${b.url ? `<audio src="${esc(b.url)}" controls style="width:100%"></audio>` : '<p class="empty-hint">Nincs még feltöltött hang.</p>'}`;
+      } else if (b.type === 'puzzle') {
+        body = `
+          <input type="file" accept="image/*" data-bupload="puzzle" data-ci="${ci}" data-bi="${bi}">
+          <p class="upload-status" data-bstatus="${ci}:${bi}"></p>
+          ${b.image_url ? `<img class="block-media-preview" src="${esc(b.image_url)}" alt="">` : '<p class="empty-hint">Nincs még feltöltött kép a kirakóhoz.</p>'}
+          <div class="field">
+            <label class="field__label">Kirakó mérete</label>
+            <select class="field__input" data-bf="grid" data-ci="${ci}" data-bi="${bi}">
+              <option value="3" ${(b.grid || 3) === 3 ? 'selected' : ''}>3×3 (könnyebb)</option>
+              <option value="4" ${b.grid === 4 ? 'selected' : ''}>4×4 (nehezebb)</option>
+            </select>
+          </div>
+          <p class="subhead__hint">A játékos addig nem léphet tovább, amíg ki nem rakja a képet.</p>`;
+      }
+      return `<div class="block-item" data-block-type="${esc(b.type)}">${head}<div class="block-item__body">${body}</div></div>`;
+    }
+
+    function buttonRow(ci, b, bi) {
+      const clueOptions = clues.map((c) => c === clues[ci] ? '' :
+        `<option value="${c.position}" ${String(b.target) === String(c.position) ? 'selected' : ''}>${c.position}. nyom${c.label ? ' — ' + esc(c.label) : ''}</option>`).join('');
+      return `
+      <div class="button-row" data-bi="${bi}">
+        <div class="field">
+          <label class="field__label">Gomb szövege</label>
+          <input class="field__input" data-btnf="label" data-ci="${ci}" data-bi="${bi}" value="${esc(b.label || '')}" placeholder="Pl. Folytatom">
+        </div>
+        <div class="field">
+          <label class="field__label">Hova vigyen</label>
+          <select class="field__input" data-btnf="target" data-ci="${ci}" data-bi="${bi}">
+            <option value="next" ${(!b.target || b.target === 'next') ? 'selected' : ''}>Tovább (következő nyom)</option>
+            ${clueOptions}
+            <option value="end" ${b.target === 'end' ? 'selected' : ''}>Pálya vége (befejezés)</option>
+          </select>
+        </div>
+        <button type="button" class="icon-btn" data-btnact="del" data-ci="${ci}" data-bi="${bi}" aria-label="Gomb törlése" style="align-self:center;">✕</button>
       </div>`;
     }
 
@@ -538,12 +692,58 @@
       };
       return {
         label: get('label') || null,
-        puzzle_text: get('puzzle_text'),
         hint_text: get('hint_text') || null,
         location_meta: get('location_meta') || null,
-        answer: get('answer')
+        answer: get('answer') || null
       };
     }
+
+    function readBlocksForm(i) {
+      const blocks = clues[i].blocks || [];
+      return blocks.map((b, bi) => {
+        const out = { id: b.id, type: b.type };
+        if (b.type === 'text') {
+          const el = document.querySelector(`[data-bf="text"][data-ci="${i}"][data-bi="${bi}"]`);
+          out.text = el ? el.value.trim() : (b.text || '');
+        } else if (b.type === 'image') {
+          out.url = b.url || '';
+          const el = document.querySelector(`[data-bf="alt"][data-ci="${i}"][data-bi="${bi}"]`);
+          out.alt = el ? el.value.trim() : (b.alt || '');
+        } else if (b.type === 'video' || b.type === 'audio') {
+          out.url = b.url || '';
+        } else if (b.type === 'puzzle') {
+          out.image_url = b.image_url || '';
+          const el = document.querySelector(`[data-bf="grid"][data-ci="${i}"][data-bi="${bi}"]`);
+          out.grid = el ? Number(el.value) : (b.grid || 3);
+        }
+        return out;
+      });
+    }
+
+    function readButtonsForm(i) {
+      const buttons = clues[i].buttons || [];
+      return buttons.map((b, bi) => {
+        const labelEl = document.querySelector(`[data-btnf="label"][data-ci="${i}"][data-bi="${bi}"]`);
+        const targetEl = document.querySelector(`[data-btnf="target"][data-ci="${i}"][data-bi="${bi}"]`);
+        return {
+          id: b.id,
+          label: labelEl ? labelEl.value.trim() : (b.label || ''),
+          target: targetEl ? targetEl.value : (b.target || 'next')
+        };
+      });
+    }
+
+    // Pull whatever is currently in the DOM back into the in-memory clue
+    // before any structural change (add/remove/reorder block or button),
+    // otherwise the next re-render would wipe out unsaved typing.
+    function syncClueFromDom(i) {
+      const c = clues[i];
+      if (!c) return;
+      Object.assign(c, readClueForm(i));
+      c.blocks = readBlocksForm(i);
+      c.buttons = readButtonsForm(i);
+    }
+
     function clueNote(i, text, kind) {
       const el = document.querySelector(`[data-note="${i}"]`);
       if (el) { el.textContent = text; el.className = 'save-note ' + (kind || ''); }
@@ -552,26 +752,24 @@
     async function clueAction(act, i) {
       const c = clues[i];
       if (act === 'save') {
-        const form = readClueForm(i);
-        if (!form.puzzle_text || !form.answer) { clueNote(i, 'Rejtvény és válasz kötelező.', 'err'); return; }
-        const payload = { ...form, hunt_id: currentHuntId, position: c.position };
+        syncClueFromDom(i);
+        if (!c.blocks || !c.blocks.length) { clueNote(i, 'Adj hozzá legalább egy tartalom blokkot.', 'err'); return; }
+        const payload = {
+          id: c.id, hunt_id: currentHuntId, position: c.position,
+          label: c.label, hint_text: c.hint_text, location_meta: c.location_meta, answer: c.answer,
+          blocks: c.blocks, buttons: c.buttons || []
+        };
         try {
-          if (c.id) {
-            const { error } = await supabase.from('clues').update(payload).eq('id', c.id);
-            if (error) throw error;
-          } else {
-            const { data, error } = await supabase.from('clues').insert(payload).select('id').single();
-            if (error) throw error;
-            clues[i].id = data.id;
-          }
-          Object.assign(clues[i], payload);
+          const { error } = await supabase.from('clues').upsert(payload, { onConflict: 'id' });
+          if (error) throw error;
+          c._persisted = true;
           clueNote(i, 'Mentve ✓', 'ok');
         } catch (err) { clueNote(i, 'Hiba: ' + err.message, 'err'); }
         return;
       }
       if (act === 'del') {
-        if (c.id && !confirm('Törlöd ezt a nyomot?')) return;
-        if (c.id) {
+        if (c._persisted && !confirm('Törlöd ezt a nyomot?')) return;
+        if (c._persisted) {
           const { error } = await supabase.from('clues').delete().eq('id', c.id);
           if (error) { clueNote(i, 'Hiba: ' + error.message, 'err'); return; }
         }
@@ -581,29 +779,80 @@
         return;
       }
       if (act === 'up' || act === 'down') {
+        syncClueFromDom(i);
         const j = act === 'up' ? i - 1 : i + 1;
         if (j < 0 || j >= clues.length) return;
+        syncClueFromDom(j);
         [clues[i], clues[j]] = [clues[j], clues[i]];
         await renumber();
         renderClues();
       }
     }
 
+    async function blockAction(act, ci, bi) {
+      syncClueFromDom(ci);
+      const blocks = clues[ci].blocks;
+      if (act === 'del') { blocks.splice(bi, 1); }
+      if (act === 'up' && bi > 0) { [blocks[bi - 1], blocks[bi]] = [blocks[bi], blocks[bi - 1]]; }
+      if (act === 'down' && bi < blocks.length - 1) { [blocks[bi], blocks[bi + 1]] = [blocks[bi + 1], blocks[bi]]; }
+      renderClues();
+    }
+
+    function addBlock(ci, type) {
+      syncClueFromDom(ci);
+      const block = { id: crypto.randomUUID(), type };
+      if (type === 'text') block.text = '';
+      if (type === 'image') { block.url = ''; block.alt = ''; }
+      if (type === 'video') block.url = '';
+      if (type === 'audio') block.url = '';
+      if (type === 'puzzle') { block.image_url = ''; block.grid = 3; }
+      clues[ci].blocks = clues[ci].blocks || [];
+      clues[ci].blocks.push(block);
+      renderClues();
+    }
+
+    async function uploadBlockFile(ci, bi, kind, file) {
+      const statusEl = document.querySelector(`[data-bstatus="${ci}:${bi}"]`);
+      if (statusEl) { statusEl.textContent = 'Feltöltés…'; statusEl.className = 'upload-status'; }
+      syncClueFromDom(ci);
+      const c = clues[ci];
+      try {
+        const url = await uploadCardMedia(currentHuntId, c.id, c.blocks[bi].id, file);
+        if (kind === 'puzzle') c.blocks[bi].image_url = url; else c.blocks[bi].url = url;
+        renderClues();
+      } catch (err) {
+        if (statusEl) { statusEl.textContent = 'Feltöltés sikertelen: ' + err.message; statusEl.className = 'upload-status err'; }
+      }
+    }
+
+    function addButton(ci) {
+      syncClueFromDom(ci);
+      clues[ci].buttons = clues[ci].buttons || [];
+      clues[ci].buttons.push({ id: crypto.randomUUID(), label: 'Tovább', target: 'next' });
+      renderClues();
+    }
+
+    function buttonAction(act, ci, bi) {
+      syncClueFromDom(ci);
+      if (act === 'del') clues[ci].buttons.splice(bi, 1);
+      renderClues();
+    }
+
     // Persist positions after reorder/delete. Two-phase to dodge the
     // unique(hunt_id, position) constraint: park at negative, then set final.
     async function renumber() {
-      const saved = clues.filter((c) => c.id);
+      const saved = clues.filter((c) => c._persisted);
       for (let k = 0; k < saved.length; k++) {
         await supabase.from('clues').update({ position: -(k + 1) }).eq('id', saved[k].id);
       }
       for (let k = 0; k < clues.length; k++) {
         clues[k].position = k + 1;
-        if (clues[k].id) await supabase.from('clues').update({ position: k + 1 }).eq('id', clues[k].id);
+        if (clues[k]._persisted) await supabase.from('clues').update({ position: k + 1 }).eq('id', clues[k].id);
       }
     }
 
     $('addClueBtn').addEventListener('click', () => {
-      clues.push({ id: null, position: clues.length + 1, label: '', puzzle_text: '', hint_text: '', location_meta: '', answer: '' });
+      clues.push({ id: crypto.randomUUID(), _persisted: false, position: clues.length + 1, label: '', hint_text: '', location_meta: '', answer: '', blocks: [], buttons: [] });
       renderClues();
       const blocks = document.querySelectorAll('.clue-block');
       const last = blocks[blocks.length - 1];

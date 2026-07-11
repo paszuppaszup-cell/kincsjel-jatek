@@ -12,6 +12,16 @@ export const SUPABASE_KEY = 'sb_publishable_Krhg6Ibgmb6ZhkIZywf-Ag_3tTgoP4R';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// Register the service worker once (installable PWA + offline shell). The path
+// is resolved relative to this module so it works both at the site root and in
+// the /app/ subfolder, and the scope covers the whole app.
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  try {
+    const swUrl = new URL('../service-worker.js', import.meta.url);
+    navigator.serviceWorker.register(swUrl, { scope: new URL('./', swUrl).pathname }).catch(() => {});
+  } catch { /* not fatal */ }
+}
+
 // Curated per-theme design-system presets (see styles/theme-styles.css).
 // A theme's `style_preset` names one of these — it renders purely from the
 // CSS in theme-styles.css. Each preset also carries its base colors/corner/

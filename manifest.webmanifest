@@ -1,0 +1,16 @@
+{
+  "name": "KINCSJEL — Éjjeli Jel",
+  "short_name": "KINCSJEL",
+  "description": "Kültéri kincskereső játék: fejtsd meg a jeleket, kövesd a nyomvonalat, találd meg a kincset.",
+  "lang": "hu",
+  "start_url": "palyak.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A0E16",
+  "theme_color": "#0A0E16",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

@@ -121,6 +121,26 @@ export function sparkBurst(x, y, count = 14) {
   }
 }
 
+/* ---------- #140 confetti burst (bigger celebration than spark) ---------- */
+export function confetti(count = 90) {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let host = document.querySelector('.spark-host');
+  if (!host) { host = document.createElement('div'); host.className = 'spark-host'; document.body.appendChild(host); }
+  const colors = ['var(--signal)', 'var(--cipher)', 'var(--signal-strong)', '#EDE6D3'];
+  for (let i = 0; i < count; i++) {
+    const c = document.createElement('span');
+    c.style.cssText = `position:absolute;top:-12px;left:${Math.random() * 100}vw;width:${6 + Math.random() * 6}px;height:${8 + Math.random() * 8}px;background:${colors[i % colors.length]};opacity:0.9;border-radius:2px;`;
+    const dur = 2200 + Math.random() * 1600;
+    const drift = (Math.random() - 0.5) * 240;
+    c.animate([
+      { transform: `translate(0,0) rotate(0deg)`, opacity: 1 },
+      { transform: `translate(${drift}px, ${window.innerHeight + 40}px) rotate(${Math.random() * 720}deg)`, opacity: 0.9 },
+    ], { duration: dur, easing: 'cubic-bezier(0.3,0.6,0.5,1)' });
+    host.appendChild(c);
+    setTimeout(() => c.remove(), dur);
+  }
+}
+
 /* ---------- #13 count-up number animation ---------- */
 export function countUp(el, to, ms = 900) {
   if (!el) return;

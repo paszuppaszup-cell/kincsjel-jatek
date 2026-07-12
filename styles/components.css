@@ -829,6 +829,12 @@
 /* nearest-hunt banner surfaced by the locate control (#65) */
 .nearest-banner { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--cipher-dim); border-radius: var(--radius-md); color: var(--parchment); font-size: var(--text-sm); }
 
+/* #128/#129/#133 in-game solver tools */
+.tool { display: flex; flex-direction: column; gap: var(--space-2); }
+.tool-out { min-height: 1.4em; font-size: var(--text-base); color: var(--signal); word-break: break-word; margin: 0; }
+.tool-out.mono { font-family: var(--font-mono); }
+.tools-panel summary::-webkit-details-marker { color: var(--cipher); }
+
 /* #124 verified-completer badge on comments */
 .verified-badge { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: var(--success-dim); color: var(--success); font-size: 9px; font-weight: 700; vertical-align: middle; }
 

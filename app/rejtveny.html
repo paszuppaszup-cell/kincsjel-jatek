@@ -158,6 +158,25 @@
 
       <!-- default continue button, shown only if there's no answer and no custom buttons -->
       <button type="button" class="btn btn--primary btn--block" id="defaultContinue" hidden>Tovább</button>
+
+      <!-- #137 previous guesses for this clue -->
+      <p class="gate-note" id="guessHistory" hidden></p>
+
+      <!-- #125 skip / #135 give up -->
+      <div class="clue-extra-actions" id="clueExtraActions" hidden style="display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3);">
+        <button type="button" class="btn btn--ghost" id="skipBtn">Kihagyom ezt a jelet</button>
+        <button type="button" class="btn btn--danger" id="giveUpBtn">Feladom a pályát</button>
+      </div>
+
+      <!-- #128/#129/#133 tools + #138 notebook -->
+      <details class="tools-panel" style="margin-top:var(--space-4);">
+        <summary style="cursor:pointer;font-weight:600;color:var(--cipher);">Segédeszközök és jegyzetek</summary>
+        <div id="toolsHost" style="display:flex;flex-direction:column;gap:var(--space-4);margin-top:var(--space-3);"></div>
+        <div class="tool" style="margin-top:var(--space-4);">
+          <label class="field__label" for="notebook">Jegyzeteid ehhez a pályához</label>
+          <textarea class="field__input" id="notebook" placeholder="Ide jegyzetelhetsz — csak nálad, ezen az eszközön marad." style="min-height:80px;resize:vertical;"></textarea>
+        </div>
+      </details>
     </main>
 
     <nav class="tabbar" aria-label="Fő navigáció">
@@ -189,7 +208,18 @@
              markClueOpen, recordClueSolved } from '../js/kincsjel.js';
     import { renderBlockStream } from '../js/card-render.js';
     import { sparkBurst, haptic } from '../js/ui.js';
+    import { renderTools } from '../js/tools.js';
     import '../js/errlog.js';
+
+    // #137 remember wrong guesses per clue so the player sees what they've tried
+    function guessKey(slug, pos) { return 'kincsjel:guesses:' + slug + ':' + pos; }
+    function recallGuesses(slug, pos) { try { return JSON.parse(localStorage.getItem(guessKey(slug, pos))) || []; } catch { return []; } }
+    function rememberGuess(slug, pos, g) {
+      const list = recallGuesses(slug, pos);
+      if (!list.includes(g)) { list.push(g); try { localStorage.setItem(guessKey(slug, pos), JSON.stringify(list.slice(-8))); } catch { /* quota */ } }
+    }
+    // #138 per-hunt notebook
+    function noteKey(slug) { return 'kincsjel:notes:' + slug; }
 
     // #40 offline clue cache — remember the last hunt + clue payload per hunt so
     // a lost connection mid-hunt still lets the player read the current clue.
@@ -337,7 +367,41 @@
         $('defaultContinue').hidden = false;
         $('defaultContinue').addEventListener('click', () => advance('next'));
       }
+
+      // #128/#129/#133 solver tools + #138 notebook
+      renderTools($('toolsHost'));
+      const nb = $('notebook');
+      nb.value = localStorage.getItem(noteKey(slug)) || '';
+      nb.addEventListener('input', () => { try { localStorage.setItem(noteKey(slug), nb.value); } catch { /* quota */ } });
+
+      // #125 skip clue / #135 give up
+      $('clueExtraActions').hidden = false;
+      $('skipBtn').addEventListener('click', () => {
+        if (confirm('Kihagyod ezt a jelet? Ez pontlevonással jár, de továbbléphetsz.')) {
+          addWrong(slug); logEvent('clue_skipped', { huntSlug: slug, cluePos: pos }); advance('next');
+        }
+      });
+      $('giveUpBtn').addEventListener('click', () => {
+        if (confirm('Biztosan feladod a pályát? A haladásod megmarad, csak visszalépsz.')) {
+          logEvent('hunt_giveup', { huntSlug: slug, cluePos: pos });
+          location.href = `aktiv-vadaszat.html?hunt=${encodeURIComponent(slug)}`;
+        }
+      });
+
+      // #137 previous guesses
+      renderGuessHistory();
+      // #134 adaptive hints — on easy hunts make the hint more inviting
+      if (currentClue.hint_text && hunt && hunt.difficulty === 'Könnyű') $('hint-toggle').classList.add('btn--secondary');
+
       setGateEnabled(pendingPuzzles === 0);
+    }
+
+    function renderGuessHistory() {
+      const prev = recallGuesses(slug, pos);
+      const el = $('guessHistory');
+      if (!prev.length) { el.hidden = true; return; }
+      el.hidden = false;
+      el.textContent = 'Eddig próbáltad: ' + prev.join(', ');
     }
 
     /* ---------- #43 clue-image lightbox ---------- */
@@ -436,6 +500,7 @@
 
       if (!ok) {
         addWrong(slug);
+        rememberGuess(slug, pos, value); renderGuessHistory(); // #137
         logEvent('answer_wrong', { huntSlug: slug, cluePos: pos, detail: value });
         field.classList.remove('field--success'); field.classList.add('field--error');
         helper.textContent = 'Ez nem a jel szava. Nézd meg újra a nyomot — vagy kérj segítséget.';

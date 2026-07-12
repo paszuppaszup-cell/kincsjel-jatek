@@ -166,7 +166,7 @@
   <script type="module">
     import { getPublishedHunt, getProgress, solvedCount, elapsedLabel, elapsedSeconds, submitResult,
              getLeaderboard, currentUser, slowestClue, computeBadges, recordPlayDay, esc, applyThemeStyle, logEvent } from '../js/kincsjel.js';
-    import { countUp, sparkBurst, resultCardImage } from '../js/ui.js';
+    import { countUp, sparkBurst, resultCardImage, confetti } from '../js/ui.js';
     import '../js/errlog.js';
 
     const $ = (id) => document.getElementById(id);
@@ -209,8 +209,9 @@
         $('continueCta').textContent = 'Vissza a pályákhoz';
         $('continueCta').href = '../palyak.html';
 
-        // #7 celebratory spark burst
+        // #7 spark + #140 confetti celebration
         setTimeout(() => sparkBurst(window.innerWidth / 2, window.innerHeight / 3, 26), 300);
+        setTimeout(() => confetti(110), 200);
 
         // #34 rich result: score, rank, shareable image
         if (slug) {

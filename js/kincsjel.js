@@ -140,10 +140,12 @@ export async function listPublishedHunts() {
 }
 
 export async function getPublishedHunt(slug) {
+  // #139 tolerate mistyped/uppercased slugs in shared links (ILIKE = case-insensitive)
+  const norm = String(slug || '').trim();
   const { data, error } = await supabase
     .from('hunts')
     .select('id,slug,title,summary,intro_legend,difficulty,estimated_minutes,location_label,lat,lng,cover_url,theme:themes(slug,name,style_preset,style_vars)')
-    .eq('slug', slug).eq('status', 'published').maybeSingle();
+    .ilike('slug', norm).eq('status', 'published').maybeSingle();
   if (error) throw error;
   return data;
 }

@@ -20,10 +20,12 @@
   --cipher-dim: rgba(47, 166, 160, 0.35);
 
   /* ---- color: text ---- */
+  /* #82 contrast audit: --ash/--ash-dim lifted so muted text clears WCAG AA
+     (4.5:1) on the void surfaces instead of sitting just under it. */
   --parchment: #EDE6D3;
   --parchment-soft: #D9D2BE;
-  --ash: #8993A6;
-  --ash-dim: #5C6478;
+  --ash: #A3ADC0;
+  --ash-dim: #737C90;
 
   /* ---- color: semantic (distinct from accent hues) ---- */
   --success: #5FB488;
@@ -91,6 +93,60 @@
   --tabbar-h: 76px;
 }
 
+/* #10 Light mode — a daylight palette for outdoor play in bright sun. Toggled
+   by data-mode="light" on <html> (see js/prefs.js). Keeps the amber signal but
+   flips surfaces to warm parchment so text stays readable under glare. */
+:root[data-mode="light"] {
+  --void: #EFE9DB;
+  --void-deep: #E4DCC8;
+  --void-raised: #FBF7EC;
+  --scrim: rgba(40, 34, 22, 0.55);
+  --signal: #B6791C;
+  --signal-strong: #97620F;
+  --signal-dim: rgba(182, 121, 28, 0.4);
+  --signal-faint: rgba(182, 121, 28, 0.1);
+  --cipher: #147F79;
+  --cipher-dim: rgba(20, 127, 121, 0.4);
+  --parchment: #241D12;
+  --parchment-soft: #3A3220;
+  --ash: #5E5747;
+  --ash-dim: #837B69;
+  color-scheme: light;
+}
+:root[data-mode="light"] { background: var(--void); }
+
+/* #11 Outdoor / high-contrast mode — maximum legibility in harsh light:
+   heavier weights, pure-white text, thicker focus. Toggled by
+   data-mode="outdoor". Layered on top of the dark base. */
+:root[data-mode="outdoor"] {
+  --parchment: #FFFFFF;
+  --parchment-soft: #F3EEDD;
+  --ash: #CBD2DF;
+  --ash-dim: #A7AEBD;
+  --signal: #FFB84D;
+  --signal-strong: #FFC96E;
+}
+:root[data-mode="outdoor"] body { font-weight: 500; }
+:root[data-mode="outdoor"] :focus-visible { outline-width: 3px; }
+
+/* #25 Font-size scale — three steps for readability. rem-based tokens cascade
+   from the root font-size, so bumping it scales the whole UI proportionally.
+   Toggled by data-fontscale on <html>. */
+:root[data-fontscale="sm"] { font-size: 14px; }
+:root[data-fontscale="lg"] { font-size: 18px; }
+
+/* #83 Respect prefers-reduced-motion globally — neutralise every animation and
+   transition for users who ask the OS to reduce motion, not just the opt-in
+   .reveal/.skeleton cases. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 * { box-sizing: border-box; }
 
 html {
@@ -110,6 +166,21 @@ body {
   line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
 }
+
+/* #14 Film-grain / noise overlay — a faint tactile texture over the flat void
+   so surfaces read as printed parchment rather than plain CSS fills. Fixed,
+   non-interactive, ignored in light mode where it muddies the paper. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.4;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+:root[data-mode="light"] body::before { display: none; }
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);

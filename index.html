@@ -305,6 +305,7 @@
       <a class="site-nav__link" href="palyak.html">Pályák</a>
       <a class="site-nav__link" href="terkep.html">Térkép</a>
       <a class="site-nav__link" href="ranglista.html">Ranglista</a>
+      <a class="site-nav__link" href="profilom.html">Profilom</a>
     </nav>
     <nav class="site-header__links" aria-label="Fiók">
       <button class="btn btn--secondary" id="openLogin" type="button">Bejelentkezés</button>
@@ -315,7 +316,11 @@
   <main id="main">
 
     <!-- ---------- HERO ---------- -->
-    <section class="hero container reveal">
+    <section class="hero container reveal hero-glow">
+      <div class="starfield" aria-hidden="true" id="starfield">
+        <div class="starfield__layer"></div>
+        <div class="starfield__layer starfield__layer--2"></div>
+      </div>
       <svg class="rune-icon rune-icon--pulse hero__icon" aria-hidden="true"><use href="#icon-rune"></use></svg>
       <span class="badge badge--cipher">ÉJJELI JEL</span>
       <h1 class="hero__title">KINCSJEL</h1>
@@ -469,6 +474,46 @@
       </div>
     </section>
 
+    <!-- ---------- GYIK ---------- -->
+    <section class="section container reveal" aria-labelledby="gyik-cim">
+      <h2 class="section__title" id="gyik-cim">Gyakori kérdések</h2>
+      <div class="faq">
+        <details>
+          <summary>Kell hozzá letöltés vagy telepítés?</summary>
+          <p>Nem. A KINCSJEL a böngészőből fut, ingyen. Ha szeretnéd, egy koppintással a kezdőképernyődre teheted, és onnan appként indul.</p>
+        </details>
+        <details>
+          <summary>Egyedül vagy csapatban játsszam?</summary>
+          <p>Ahogy jólesik. A rejtvények egyben és csapatban is megfejthetők — a helyszínen közösen keresni a jeleket a legjobb.</p>
+        </details>
+        <details>
+          <summary>Kell hozzá fiók?</summary>
+          <p>Játszani fiók nélkül is tudsz; a haladásod a böngésződben marad meg. Fiókkal felkerülhetsz a ranglistára, és hozzászólhatsz a pályákhoz.</p>
+        </details>
+        <details>
+          <summary>Mennyi idő egy pálya?</summary>
+          <p>Pályánként változó — a becsült időt minden pálya kártyáján látod. A legtöbb egy kellemes esti sétányi.</p>
+        </details>
+        <details>
+          <summary>Mi történik, ha elakadok?</summary>
+          <p>Minden jelnél kérhetsz fokozatos segítséget. A kevesebb segítség több pontot ér, de a lényeg, hogy végigérj.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- ---------- MEGHÍVÓ ---------- -->
+    <section class="section container reveal" aria-labelledby="meghivo-cim">
+      <h2 class="section__title" id="meghivo-cim">Hívd meg a barátod</h2>
+      <p class="section__lead">Oszd meg a saját meghívó-linked. Ha valaki általa teljesíti az első pályáját, mindketten bónusz-XP-t kaptok.</p>
+      <div class="referral">
+        <p style="margin:0;color:var(--parchment-soft);">A te meghívó-kódod:</p>
+        <span class="referral__code" id="refCode">—</span>
+        <div>
+          <button class="btn btn--primary" id="copyRef" type="button">Meghívó-link másolása</button>
+        </div>
+      </div>
+    </section>
+
     <!-- ---------- ZÁRÓ CTA ---------- -->
     <section class="section container closing reveal" aria-labelledby="zaro-cim">
       <div class="closing__cta">
@@ -482,7 +527,11 @@
 
   <footer class="site-footer container">
     <span>KINCSJEL — Éjjeli Jel</span>
-    <a class="footer__link" href="rendszer.html">Dizájnrendszer</a>
+    <span style="display:flex;gap:var(--space-4);flex-wrap:wrap;">
+      <a class="footer__link" href="palyak.html">Pályák</a>
+      <a class="footer__link" href="ujdonsagok.html">Újdonságok</a>
+      <a class="footer__link" href="rendszer.html">Dizájnrendszer</a>
+    </span>
   </footer>
 
   <!-- ---------- BELÉPÉS / REGISZTRÁCIÓ ---------- -->
@@ -544,10 +593,52 @@
   })();
   </script>
 
+  <!-- #2 subtle starfield parallax on pointer move (respects reduced-motion) -->
+  <script>
+  (function () {
+    var sf = document.getElementById('starfield');
+    if (!sf || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var layers = sf.querySelectorAll('.starfield__layer');
+    window.addEventListener('pointermove', function (e) {
+      var x = (e.clientX / window.innerWidth - 0.5);
+      var y = (e.clientY / window.innerHeight - 0.5);
+      layers.forEach(function (l, i) {
+        var d = (i + 1) * 12;
+        l.style.transform = 'translate(' + (x * d) + 'px,' + (y * d) + 'px)';
+      });
+    }, { passive: true });
+  })();
+  </script>
+
   <script type="module">
     import { listThemes, listPublishedHunts, publicClueCounts, esc, applyThemeStyle,
              solvedCount, isDone, signIn, signUp, signOut, currentUser } from './js/kincsjel.js';
-    import { difficultyBadge, progressView, shareHunt } from './js/ui.js';
+    import { difficultyBadge, progressView, shareHunt, toast } from './js/ui.js';
+    import './js/errlog.js';
+
+    /* ---------- #100 referral link ---------- */
+    (async function referral() {
+      const codeEl = document.getElementById('refCode');
+      const btn = document.getElementById('copyRef');
+      if (!codeEl || !btn) return;
+      let code;
+      try {
+        const u = await currentUser();
+        code = u ? ('KJ-' + u.id.replace(/-/g, '').slice(0, 6).toUpperCase()) : null;
+      } catch { code = null; }
+      if (!code) {
+        // stable per-browser guest code
+        let g = localStorage.getItem('kincsjel:refcode');
+        if (!g) { g = 'KJ-' + Math.abs(Date.parse(new Date().toISOString()) % 1000000).toString(36).toUpperCase().padStart(5, '0'); localStorage.setItem('kincsjel:refcode', g); }
+        code = g;
+      }
+      codeEl.textContent = code;
+      const link = new URL('index.html?ref=' + encodeURIComponent(code), location.href).href;
+      btn.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(link); toast('Meghívó-link a vágólapra másolva.', 'ok'); }
+        catch { window.prompt('Másold ki a meghívó-linket:', link); }
+      });
+    })();
 
     /* ---------- Pályák: load themes + published hunts ---------- */
     const grid = document.getElementById('huntGrid');

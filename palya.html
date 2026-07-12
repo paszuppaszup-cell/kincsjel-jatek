@@ -75,6 +75,7 @@
       <symbol id="icon-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M12 6.5 14 12 12 17.5 10 12Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></symbol>
       <symbol id="icon-map" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14l5.5-2 6 2 5.5-2V4l-5.5 2-6-2Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="1.6" fill="none"/></symbol>
       <symbol id="icon-trophy" viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M7 6H4.5v1.5A2.5 2.5 0 0 0 7 10M17 6h2.5v1.5A2.5 2.5 0 0 1 17 10M10 13.5V16h4v-2.5M8.5 20h7M12 16v4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="icon-profile" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.2" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5.5 19.5c1.2-3.4 4-5 6.5-5s5.3 1.6 6.5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
     </defs></svg>
 
     <header class="topbar">
@@ -90,12 +91,19 @@
       <div class="pd-badges" id="badges"></div>
       <p class="pd-meta" id="meta"></p>
       <div id="progressWrap"></div>
+      <div id="yourResult"></div>
 
       <div class="pd-actions">
         <a class="btn btn--primary" id="startBtn" href="#">Játék indítása</a>
         <button class="fav-btn" id="favBtn" type="button" aria-label="Kedvenc" title="Kedvenc">♡</button>
         <button class="hunt-card__share" id="shareBtn" type="button" aria-label="Megosztás" title="Megosztás">⤴</button>
       </div>
+
+      <!-- #35 what to expect -->
+      <section class="pd-section" id="expectSection" hidden>
+        <h2>Mire számíts</h2>
+        <div class="expect" id="expect"></div>
+      </section>
 
       <section class="pd-section" id="legendSection" hidden>
         <h2>A legenda</h2>
@@ -123,13 +131,25 @@
         <div id="comments"><p class="empty">Betöltés…</p></div>
         <a class="muted-link" id="commMore" href="#">Összes hozzászólás és új írása →</a>
       </section>
+
+      <!-- #19 sticky start bar -->
+      <div class="sticky-cta" id="stickyCta">
+        <a class="btn btn--primary" id="stickyStart" href="#">Játék indítása</a>
+      </div>
     </main>
 
     <nav class="tabbar" aria-label="Fő navigáció">
       <a class="tabbar__item" href="palyak.html"><svg aria-hidden="true"><use href="#icon-compass"></use></svg>Pályák</a>
       <a class="tabbar__item" href="terkep.html"><svg aria-hidden="true"><use href="#icon-map"></use></svg>Térkép</a>
       <a class="tabbar__item" href="ranglista.html"><svg aria-hidden="true"><use href="#icon-trophy"></use></svg>Ranglista</a>
+      <a class="tabbar__item" href="profilom.html"><svg aria-hidden="true"><use href="#icon-profile"></use></svg>Profilom</a>
     </nav>
+  </div>
+
+  <!-- #43 cover lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Borítókép">
+    <button class="btn btn--secondary lightbox__close" id="lbClose" type="button">Bezárás</button>
+    <img id="lbImg" alt="">
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -138,9 +158,10 @@
     import { getPublishedHunt, publicClueCounts, getLeaderboard, listComments,
              getMyRating, rateHunt, listRatingStats, currentUser,
              solvedCount, isDone, getProgress, isFavorite, toggleFavorite,
-             applyThemeStyle, esc } from './js/kincsjel.js';
+             applyThemeStyle, esc, decodeComment } from './js/kincsjel.js';
     import { renderHuntMap } from './js/hunt-map.js';
-    import { difficultyBadge, progressView, shareHunt, starDisplay, toast } from './js/ui.js';
+    import { difficultyBadge, progressView, shareHunt, starDisplay, toast, renderSpoilers, bindSpoilers, cleanProfanity } from './js/ui.js';
+    import './js/errlog.js';
 
     const $ = (id) => document.getElementById(id);
     const slug = new URLSearchParams(location.search).get('hunt');
@@ -184,7 +205,9 @@
 
     async function main() {
       if (!slug) { $('title').textContent = 'Hiányzó pálya.'; return; }
-      $('startBtn').href = 'app/aktiv-vadaszat.html?hunt=' + encodeURIComponent(slug);
+      const startHref = 'app/aktiv-vadaszat.html?hunt=' + encodeURIComponent(slug);
+      $('startBtn').href = startHref;
+      $('stickyStart').href = startHref;
       $('lbMore').href = 'ranglista.html?hunt=' + encodeURIComponent(slug);
       $('commMore').href = 'kozosseg.html?hunt=' + encodeURIComponent(slug);
 
@@ -199,14 +222,35 @@
       document.title = hunt.title + ' — KINCSJEL';
       applyThemeStyle(document.querySelector('.screen'), hunt.theme);
 
-      if (hunt.cover_url) { $('cover').src = hunt.cover_url; $('cover').hidden = false; }
+      if (hunt.cover_url) {
+        $('cover').src = hunt.cover_url; $('cover').hidden = false;
+        // #43 open cover in a zoomable lightbox
+        $('cover').style.cursor = 'zoom-in';
+        $('cover').addEventListener('click', () => { $('lbImg').src = hunt.cover_url; $('lightbox').classList.add('is-open'); });
+      }
+      $('lbClose').addEventListener('click', () => $('lightbox').classList.remove('is-open'));
+      $('lightbox').addEventListener('click', (e) => { if (e.target === $('lightbox')) $('lightbox').classList.remove('is-open'); });
+
       $('title').textContent = hunt.title;
       const total = counts[hunt.id] || 0;
       $('badges').innerHTML = difficultyBadge(hunt.difficulty) + '<span id="starHolder"></span>';
       $('meta').textContent = [hunt.location_label, minutesLabel(hunt.estimated_minutes), total ? total + ' jel' : null].filter(Boolean).join(' · ');
       $('progressWrap').innerHTML = progressView(solvedCount(slug), total, isDone(slug));
-      if (isDone(slug)) $('startBtn').textContent = 'Újrajátszom';
-      else if (getProgress(slug).startedAt) $('startBtn').textContent = 'Folytatom';
+      const startLabel = isDone(slug) ? 'Újrajátszom' : (getProgress(slug).startedAt ? 'Folytatom' : 'Játék indítása');
+      $('startBtn').textContent = startLabel;
+      $('stickyStart').textContent = startLabel;
+
+      // #35 what to expect
+      const expectCells = [
+        total ? { n: total, l: 'rejtvény' } : null,
+        hunt.estimated_minutes ? { n: hunt.estimated_minutes >= 60 ? (hunt.estimated_minutes / 60) + 'ó' : hunt.estimated_minutes + 'p', l: 'idő' } : null,
+        hunt.difficulty ? { n: hunt.difficulty, l: 'szint' } : null,
+        hunt.location_label ? { n: '📍', l: hunt.location_label } : null,
+      ].filter(Boolean);
+      if (expectCells.length) {
+        $('expect').innerHTML = expectCells.map((c) => `<div class="expect__cell"><div class="expect__num">${esc(String(c.n))}</div><div class="expect__lbl">${esc(c.l)}</div></div>`).join('');
+        $('expectSection').hidden = false;
+      }
 
       if (hunt.intro_legend || hunt.summary) {
         $('legend').textContent = hunt.intro_legend || hunt.summary;
@@ -227,22 +271,32 @@
         renderHuntMap($('map'), [hunt]);
       }
 
-      // leaderboard (top 5)
+      // leaderboard (top 5) + #34 your best result & rank
       try {
-        const rows = await getLeaderboard(slug, 5);
+        const rows = await getLeaderboard(slug, 200);
+        const top = rows.slice(0, 5);
         $('lb').innerHTML = rows.length
           ? `<table class="lb-table"><thead><tr><th class="lb-rank">#</th><th>Játékos</th><th class="lb-num">Idő</th><th class="lb-num">Pont</th></tr></thead><tbody>${
-              rows.map((r, i) => `<tr><td class="lb-rank">${i + 1}</td><td>${esc(r.player)}</td><td class="lb-num">${fmtTime(r.elapsed_seconds)}</td><td class="lb-num lb-score">${r.score}</td></tr>`).join('')
+              top.map((r, i) => `<tr><td class="lb-rank">${i + 1}</td><td>${esc(r.player)}</td><td class="lb-num">${fmtTime(r.elapsed_seconds)}</td><td class="lb-num lb-score">${r.score}</td></tr>`).join('')
             }</tbody></table>`
           : '<p class="empty">Még senki sem teljesítette bejelentkezve.</p>';
+        const myName = me?.user_metadata?.display_name;
+        if (myName) {
+          const idx = rows.findIndex((r) => r.player === myName);
+          if (idx >= 0) {
+            const r = rows[idx];
+            $('yourResult').innerHTML = `<div class="result-rank" style="margin:var(--space-3) 0;padding:var(--space-3) var(--space-4);border:1px solid var(--signal-dim);border-radius:var(--radius-md);">Legjobb eredményed: <strong style="color:var(--signal);">${r.score} pont</strong> · ${fmtTime(r.elapsed_seconds)} · #${idx + 1} a ranglistán</div>`;
+          }
+        }
       } catch { $('lb').innerHTML = '<p class="empty">A ranglista nem tölthető be.</p>'; }
 
-      // comments (latest 3)
+      // comments (latest 3) — decode replies, clean profanity, reveal spoilers
       try {
-        const cs = (await listComments(slug)).slice(0, 3);
+        const cs = (await listComments(slug)).filter((c) => !decodeComment(c.body).parentId).slice(0, 3);
         $('comments').innerHTML = cs.length
-          ? cs.map((c) => `<div class="comment-mini"><div class="comment-mini__head"><span class="comment-mini__author">${esc(c.author)}</span><span class="comment-mini__time">${fmtDate(c.created_at)}</span></div><p class="comment-mini__body">${esc(c.body)}</p></div>`).join('')
+          ? cs.map((c) => `<div class="comment-mini"><div class="comment-mini__head"><span class="comment-mini__author">${esc(c.author)}</span><span class="comment-mini__time">${fmtDate(c.created_at)}</span></div><p class="comment-mini__body">${renderSpoilers(esc(cleanProfanity(decodeComment(c.body).text)))}</p></div>`).join('')
           : '<p class="empty">Még nincs hozzászólás.</p>';
+        bindSpoilers($('comments'));
       } catch { $('comments').innerHTML = '<p class="empty">A hozzászólások nem tölthetők be.</p>'; }
     }
     main();

@@ -829,6 +829,9 @@
 /* nearest-hunt banner surfaced by the locate control (#65) */
 .nearest-banner { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--cipher-dim); border-radius: var(--radius-md); color: var(--parchment); font-size: var(--text-sm); }
 
+/* #124 verified-completer badge on comments */
+.verified-badge { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: var(--success-dim); color: var(--success); font-size: 9px; font-weight: 700; vertical-align: middle; }
+
 /* #6 generated monogram cover for hunts without an uploaded image — inherits
    the theme group's accent so it stays on-theme */
 .cover-mono {

@@ -132,6 +132,7 @@
     let me = null;
     let sortMode = 'new';
     let reactions = {};
+    let completers = new Set(); // #124 players who finished this hunt (from leaderboard)
     const REACTIONS = ['👍', '💡', '😂'];
 
     function fmtDateTime(iso) {
@@ -145,8 +146,10 @@
       return (h > 0 ? h + ':' + pad(m % 60) : m) + ':' + pad(sec);
     }
 
-    function authorLink(name) {
-      return `<a class="comment__author" href="jatekos.html?u=${encodeURIComponent(name || '')}">${esc(name || 'Névtelen')}</a>`;
+    function authorLink(name, withBadge) {
+      const badge = (withBadge && completers.has(name))
+        ? ' <span class="verified-badge" title="Teljesítette ezt a pályát">✓</span>' : '';
+      return `<a class="comment__author" href="jatekos.html?u=${encodeURIComponent(name || '')}">${esc(name || 'Névtelen')}</a>${badge}`;
     }
 
     function reactionRow(id) {
@@ -163,7 +166,7 @@
       if (me) tools.push(`<button class="comment__tool" data-report="${c.id}" type="button">Jelentés</button>`);
       if (me && c.user_id === me.id) tools.push(`<button class="comment__tool comment__del" data-del="${c.id}" type="button">Törlés</button>`);
       return `<div class="comment${isReply ? ' comment-reply' : ''}" data-id="${c.id}">
-        <div class="comment__head">${authorLink(c.author)}<span class="comment__time">${fmtDateTime(c.created_at)}</span></div>
+        <div class="comment__head">${authorLink(c.author, true)}<span class="comment__time">${fmtDateTime(c.created_at)}</span></div>
         <p class="comment__body">${body}</p>
         ${reactionRow(c.id)}
         <div class="comment__tools">${tools.join('')}</div>
@@ -281,9 +284,12 @@
         $('huntTitle').textContent = 'Ismeretlen pálya';
       }
 
+      // load the leaderboard first so comment authors can be badged as completers (#124)
+      let lbRows = [];
+      try { lbRows = await getLeaderboard(slug, 200); completers = new Set(lbRows.map((r) => r.player)); }
+      catch (err) { console.error(err); }
       await loadComments();
-      try { renderLeaderboard(await getLeaderboard(slug, 20)); }
-      catch (err) { console.error(err); $('lbContent').innerHTML = '<p class="empty">A ranglista betöltése nem sikerült.</p>'; }
+      renderLeaderboard(lbRows.slice(0, 20));
     }
     main();
   </script>

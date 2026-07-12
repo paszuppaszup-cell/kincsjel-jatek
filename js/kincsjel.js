@@ -5,7 +5,9 @@
 // call check_answer). The correct answers live behind check_answer() and are
 // never sent to the browser. Never put the service_role / secret key here.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+// #108 pinned to an exact version so a breaking upstream release can't silently
+// change behaviour (bump deliberately, not on every page load).
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 
 export const SUPABASE_URL = 'https://loqrbxiesihtedmzixvd.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_Krhg6Ibgmb6ZhkIZywf-Ag_3tTgoP4R';
@@ -333,6 +335,47 @@ export async function signUp(email, password, displayName) {
 export async function signOut() {
   await supabase.auth.signOut();
 }
+// #112 sign out of every device/session, not just this browser.
+export async function signOutEverywhere() {
+  await supabase.auth.signOut({ scope: 'global' });
+}
+// #101 send the built-in password-reset email; the link returns to jelszo-uj.html.
+export async function requestPasswordReset(email) {
+  const redirectTo = new URL('jelszo-uj.html', location.href).href;
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) throw error;
+}
+// #101 set a new password (called on the recovery page after the email link).
+export async function updatePassword(newPassword) {
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw error;
+}
+// #105 passwordless magic-link sign-in (built-in email).
+export async function signInWithMagicLink(email) {
+  const emailRedirectTo = new URL('index.html', location.href).href;
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo } });
+  if (error) throw error;
+}
+// #104 Google OAuth (requires the Google provider enabled in the Supabase dashboard).
+export async function signInWithGoogle() {
+  const redirectTo = new URL('index.html', location.href).href;
+  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+  if (error) throw error;
+}
+
+// #110 export the signed-in player's own data (results, comments, ratings, activity) as JSON.
+export async function exportMyData() {
+  const { data: u } = await supabase.auth.getUser();
+  const user = u?.user;
+  if (!user) return null;
+  const out = { exported_at: new Date().toISOString(), account: { id: user.id, email: user.email } };
+  const grab = async (table, sel) => { try { const { data } = await supabase.from(table).select(sel).eq('user_id', user.id); return data || []; } catch { return []; } };
+  out.results = await grab('hunt_results', '*');
+  out.comments = await grab('comments', 'id,hunt_slug,body,created_at');
+  out.ratings = await grab('hunt_ratings', 'hunt_slug,stars');
+  out.activity = await grab('activity_events', 'type,hunt_slug,clue_pos,created_at');
+  return out;
+}
 export async function currentUser() {
   const { data } = await supabase.auth.getUser();
   return data?.user || null;
@@ -488,14 +531,20 @@ export async function listComments(huntSlug) {
 }
 
 // Posts a comment as the signed-in user. Returns false if not signed in.
+// #106 client-side rate limit (defence in depth; the authoritative limit
+// belongs in an RLS policy, see supabase/schema.sql notes).
 export async function addComment(huntSlug, body) {
   const { data } = await supabase.auth.getUser();
   const user = data?.user;
   if (!user) return false;
+  const RL_KEY = 'kincsjel:lastcomment';
+  const last = Number(localStorage.getItem(RL_KEY) || 0);
+  if (Date.now() - last < 15000) throw new Error('Túl gyorsan írsz — várj pár másodpercet a következő hozzászólásig.');
   // no .select() → PostgREST returns minimal (the base table has no public read)
   const { error } = await supabase.from('comments')
     .insert({ hunt_slug: huntSlug, user_id: user.id, body });
   if (error) throw error;
+  try { localStorage.setItem('kincsjel:lastcomment', String(Date.now())); } catch { /* ignore */ }
   return true;
 }
 

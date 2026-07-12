@@ -551,10 +551,19 @@
           </div>
           <div class="field">
             <label class="field__label" for="login-password">Jelszó</label>
-            <input class="field__input" type="password" id="login-password" name="password" autocomplete="current-password" required>
+            <div style="position:relative;">
+              <input class="field__input" type="password" id="login-password" name="password" autocomplete="current-password" required style="padding-right:3rem;">
+              <button type="button" id="login-pw-toggle" aria-label="Jelszó mutatása" style="position:absolute;right:0.6rem;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--ash);cursor:pointer;">👁</button>
+            </div>
+            <button type="button" class="linkish" id="forgotBtn" style="align-self:flex-start;background:none;border:none;color:var(--cipher);cursor:pointer;font-size:var(--text-xs);padding:0;">Elfelejtetted a jelszavad?</button>
           </div>
           <button class="btn btn--primary btn--block" type="submit">Belépek</button>
           <p class="auth-note" id="login-note" hidden></p>
+          <div style="display:flex;align-items:center;gap:var(--space-3);color:var(--ash-dim);font-size:var(--text-xs);">
+            <span style="flex:1;height:1px;background:var(--signal-dim);"></span>vagy<span style="flex:1;height:1px;background:var(--signal-dim);"></span>
+          </div>
+          <button class="btn btn--secondary btn--block" type="button" id="magicBtn">Belépés e-mail linkkel</button>
+          <button class="btn btn--ghost btn--block" type="button" id="googleBtn">Folytatás Google-fiókkal</button>
         </form>
       </div>
 
@@ -571,9 +580,15 @@
           </div>
           <div class="field">
             <label class="field__label" for="register-password">Jelszó</label>
-            <input class="field__input" type="password" id="register-password" name="password" autocomplete="new-password" required>
+            <div style="position:relative;">
+              <input class="field__input" type="password" id="register-password" name="password" autocomplete="new-password" minlength="6" required style="padding-right:3rem;">
+              <button type="button" id="reg-pw-toggle" aria-label="Jelszó mutatása" style="position:absolute;right:0.6rem;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--ash);cursor:pointer;">👁</button>
+            </div>
+            <div class="pw-meter" id="regMeter" hidden style="height:4px;border-radius:2px;background:var(--void-deep);overflow:hidden;margin-top:var(--space-2);"><span id="regMeterFill" style="display:block;height:100%;width:0;transition:width .2s,background .2s;"></span></div>
+            <p class="field__helper" id="regMeterLabel"></p>
           </div>
           <button class="btn btn--primary btn--block" type="submit">Regisztrálok</button>
+          <p class="field__helper" style="text-align:center;">A regisztrációval elfogadod az <a href="adatvedelem.html" style="color:var(--cipher);">Adatvédelmet és a feltételeket</a>.</p>
           <p class="auth-note" id="register-note" hidden></p>
         </form>
       </div>
@@ -612,9 +627,42 @@
 
   <script type="module">
     import { listThemes, listPublishedHunts, publicClueCounts, esc, applyThemeStyle,
-             solvedCount, isDone, signIn, signUp, signOut, currentUser } from './js/kincsjel.js';
+             solvedCount, isDone, signIn, signUp, signOut, currentUser,
+             requestPasswordReset, signInWithMagicLink, signInWithGoogle } from './js/kincsjel.js';
     import { difficultyBadge, progressView, shareHunt, toast } from './js/ui.js';
+    import { passwordStrength, wirePasswordToggle } from './js/authui.js';
     import './js/errlog.js';
+
+    /* ---------- #101/#102/#103/#104/#105 auth UX ---------- */
+    wirePasswordToggle(document.getElementById('login-password'), document.getElementById('login-pw-toggle'));
+    wirePasswordToggle(document.getElementById('register-password'), document.getElementById('reg-pw-toggle'));
+    document.getElementById('register-password').addEventListener('input', (e) => {
+      const s = passwordStrength(e.target.value);
+      document.getElementById('regMeter').hidden = !e.target.value;
+      document.getElementById('regMeterFill').style.width = (s.score * 25) + '%';
+      document.getElementById('regMeterFill').style.background = s.color;
+      document.getElementById('regMeterLabel').textContent = e.target.value ? s.label : '';
+    });
+    document.getElementById('forgotBtn').addEventListener('click', async () => {
+      const email = document.getElementById('login-email').value.trim();
+      const note = document.getElementById('login-note');
+      note.hidden = false;
+      if (!email) { note.style.color = 'var(--danger)'; note.textContent = 'Írd be az e-mail címed, hogy küldhessünk visszaállító linket.'; return; }
+      try { await requestPasswordReset(email); note.style.color = 'var(--success)'; note.textContent = 'Elküldtük a visszaállító linket az e-mail címedre.'; }
+      catch (err) { note.style.color = 'var(--danger)'; note.textContent = 'Hiba: ' + err.message; }
+    });
+    document.getElementById('magicBtn').addEventListener('click', async () => {
+      const email = document.getElementById('login-email').value.trim();
+      const note = document.getElementById('login-note');
+      note.hidden = false;
+      if (!email) { note.style.color = 'var(--danger)'; note.textContent = 'Írd be az e-mail címed a belépési linkhez.'; return; }
+      try { await signInWithMagicLink(email); note.style.color = 'var(--success)'; note.textContent = 'Elküldtük a belépési linket — nézd meg a postaládád.'; }
+      catch (err) { note.style.color = 'var(--danger)'; note.textContent = 'Hiba: ' + err.message; }
+    });
+    document.getElementById('googleBtn').addEventListener('click', async () => {
+      try { await signInWithGoogle(); }
+      catch (err) { const note = document.getElementById('login-note'); note.hidden = false; note.style.color = 'var(--danger)'; note.textContent = 'A Google-belépés jelenleg nem elérhető.'; }
+    });
 
     /* ---------- #100 referral link ---------- */
     (async function referral() {

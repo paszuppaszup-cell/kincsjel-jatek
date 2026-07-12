@@ -81,9 +81,9 @@
   </div>
 
   <script type="module">
-    import { currentUser, signOut, setUsername, listThemes, listPublishedHunts,
+    import { currentUser, signOut, signOutEverywhere, setUsername, listThemes, listPublishedHunts,
              localXp, computeLevel, computeBadges, computeStreak, localCompletedSlugs,
-             getLeaderboard, nemesisFor, esc } from './js/kincsjel.js';
+             getLeaderboard, nemesisFor, exportMyData, esc } from './js/kincsjel.js';
     import { mountHeader, mountTabbar } from './js/header.js';
     import { countUp } from './js/ui.js';
     import { getPrefs, setPref } from './js/prefs.js';
@@ -162,12 +162,29 @@
           <button class="btn btn--primary" id="saveName" type="button">Mentés</button>
         </div>
         <span class="field__helper" id="nameNote" role="status" aria-live="polite"></span>
-        <button class="btn btn--secondary" id="logout" type="button" style="margin-top:var(--space-3);">Kilépés</button>`;
+        <div style="display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-4);">
+          <button class="btn btn--secondary" id="logout" type="button">Kilépés</button>
+          <button class="btn btn--secondary" id="logoutAll" type="button">Kilépés minden eszközről</button>
+          <button class="btn btn--ghost" id="exportData" type="button">Adataim letöltése</button>
+        </div>
+        <p class="field__helper" style="margin-top:var(--space-3);">
+          <a href="adatvedelem.html" style="color:var(--cipher);">Adatvédelem és feltételek</a> ·
+          A fiókod törlését e-mailben kérheted.
+        </p>`;
       $('saveName').addEventListener('click', async () => {
         try { const v = await setUsername($('nameInput').value.trim()); $('profName').textContent = v || 'Névtelen kalandozó'; $('nameNote').textContent = 'Mentve.'; renderNemesis(v); }
         catch (e) { $('nameNote').textContent = 'Hiba: ' + e.message; }
       });
       $('logout').addEventListener('click', async () => { await signOut(); location.reload(); });
+      $('logoutAll').addEventListener('click', async () => { await signOutEverywhere(); location.reload(); });
+      $('exportData').addEventListener('click', async () => {
+        const data = await exportMyData();
+        if (!data) return;
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'kincsjel-adataim.json'; a.click();
+        URL.revokeObjectURL(a.href);
+      });
       renderNemesis(name);
     }
 

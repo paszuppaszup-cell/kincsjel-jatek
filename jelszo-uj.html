@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Új jelszó — KINCSJEL</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <meta name="theme-color" content="#0A0E16">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    body { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: var(--space-6); }
+    .card { max-width: 400px; width: 100%; }
+    h1 { font-size: var(--text-2xl); margin: 0 0 var(--space-2); }
+    .lead { color: var(--parchment-soft); margin: 0 0 var(--space-5); font-size: var(--text-sm); }
+    form { display: flex; flex-direction: column; gap: var(--space-4); }
+  </style>
+</head>
+<body>
+  <div class="card card--raised">
+    <h1>Új jelszó</h1>
+    <p class="lead" id="lead">Add meg az új jelszavad.</p>
+    <form id="form">
+      <div class="field">
+        <label class="field__label" for="pw">Új jelszó</label>
+        <div style="position:relative;">
+          <input class="field__input" type="password" id="pw" minlength="6" autocomplete="new-password" required style="padding-right:3rem;">
+          <button type="button" id="toggle" aria-label="Jelszó mutatása" style="position:absolute;right:0.6rem;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--ash);cursor:pointer;">👁</button>
+        </div>
+        <div class="pw-meter" id="meter" hidden style="height:4px;border-radius:2px;background:var(--void-deep);overflow:hidden;margin-top:var(--space-2);"><span id="meterFill" style="display:block;height:100%;width:0;transition:width .2s,background .2s;"></span></div>
+        <p class="field__helper" id="meterLabel"></p>
+      </div>
+      <button class="btn btn--primary btn--block" type="submit" id="submit">Jelszó mentése</button>
+      <p class="field__helper" id="note" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+  <script type="module">
+    import { supabase, updatePassword } from './js/kincsjel.js';
+    import { passwordStrength, wirePasswordToggle } from './js/authui.js';
+
+    const $ = (id) => document.getElementById(id);
+    let ready = false;
+
+    // the recovery link fires a PASSWORD_RECOVERY auth event with a session
+    supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') { ready = true; $('lead').textContent = 'Add meg az új jelszavad.'; }
+    });
+    supabase.auth.getSession().then(({ data }) => { if (data.session) ready = true; });
+
+    wirePasswordToggle($('pw'), $('toggle'));
+    $('pw').addEventListener('input', () => {
+      const s = passwordStrength($('pw').value);
+      $('meter').hidden = !$('pw').value;
+      $('meterFill').style.width = (s.score * 25) + '%';
+      $('meterFill').style.background = s.color;
+      $('meterLabel').textContent = $('pw').value ? s.label : '';
+    });
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('note').textContent = 'Mentés…';
+      try {
+        await updatePassword($('pw').value);
+        $('note').textContent = 'Kész! A jelszavad frissült — átirányítás a belépéshez…';
+        setTimeout(() => { location.href = 'index.html'; }, 1500);
+      } catch (err) {
+        $('note').textContent = ready ? ('Hiba: ' + err.message) : 'A visszaállító link lejárt vagy érvénytelen. Kérj újat a belépésnél.';
+      }
+    });
+  </script>
+</body>
+</html>

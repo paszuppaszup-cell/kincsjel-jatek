@@ -82,6 +82,22 @@ export async function shareHunt(hunt) {
   }
 }
 
+/* ---------- #144 relative time ("2 órája") ---------- */
+export function timeAgo(iso) {
+  const then = new Date(iso).getTime();
+  if (!then) return '';
+  const s = Math.round((Date.now() - then) / 1000);
+  if (s < 45) return 'most';
+  const m = Math.round(s / 60);
+  if (m < 60) return m + ' perce';
+  const h = Math.round(m / 60);
+  if (h < 24) return h + ' órája';
+  const d = Math.round(h / 24);
+  if (d < 30) return d + ' napja';
+  try { return new Date(iso).toLocaleDateString('hu-HU', { year: '2-digit', month: '2-digit', day: '2-digit' }); }
+  catch { return ''; }
+}
+
 /* ---------- #20 haptic feedback (mobile) ---------- */
 export function haptic(ms = 10) {
   try { if (navigator.vibrate) navigator.vibrate(ms); } catch { /* unsupported */ }

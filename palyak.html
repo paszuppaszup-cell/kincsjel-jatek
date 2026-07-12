@@ -130,6 +130,7 @@
 
         <!-- #32 theme filter chips -->
         <div class="chip-row" id="chipRow" role="tablist" aria-label="Tematika szűrő"></div>
+        <p id="filterCount" style="font-family:var(--font-mono);font-size:var(--text-xs);color:var(--ash);margin:0 0 var(--space-3);" aria-live="polite"></p>
 
         <div id="themeGroups" aria-live="polite">
           <div class="hunt-rail" aria-hidden="true">
@@ -171,6 +172,7 @@
     import { toast, difficultyBadge, progressView, shareHunt, starDisplay, haptic, thumb } from './js/ui.js';
     import { cached } from './js/cache.js';
     import './js/errlog.js';
+    import './js/netstatus.js';
 
     const $ = (id) => document.getElementById(id);
     let currentName = '';
@@ -181,7 +183,8 @@
       const p = new URLSearchParams(location.search);
       state.q = p.get('q') || '';
       state.theme = p.get('theme') || '';
-      state.sort = p.get('sort') || 'newest';
+      let storedSort = ''; try { storedSort = localStorage.getItem('kincsjel:sort') || ''; } catch { /* ignore */ }
+      state.sort = p.get('sort') || storedSort || 'newest'; // #155 persisted sort
     }
     function writeStateToUrl() {
       const p = new URLSearchParams();
@@ -348,6 +351,10 @@
     function renderGroups() {
       const wrap = $('themeGroups');
       const hunts = filterHunts().sort(sorter());
+      // #154 filtered-count badge
+      const fc = $('filterCount');
+      const active = state.q || state.theme;
+      fc.textContent = active ? `${hunts.length} pálya felel meg a szűrésnek` : `${allHunts.length} pálya összesen`;
       if (!hunts.length) {
         wrap.innerHTML = '<p class="rail-empty">Nincs a szűrésnek megfelelő pálya. Próbálj más keresést vagy tematikát.</p>';
         return;
@@ -443,6 +450,7 @@
     });
     $('sortSelect').addEventListener('change', async (e) => {
       state.sort = e.target.value; writeStateToUrl();
+      try { localStorage.setItem('kincsjel:sort', state.sort); } catch { /* ignore */ } // #155 persist
       if (state.sort === 'nearest' && !Object.keys(distBySlug).length) await ensureDistances();
       renderGroups();
     });

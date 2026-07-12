@@ -241,6 +241,7 @@
       }
       $('lbClose').addEventListener('click', () => $('lightbox').classList.remove('is-open'));
       $('lightbox').addEventListener('click', (e) => { if (e.target === $('lightbox')) $('lightbox').classList.remove('is-open'); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('lightbox').classList.remove('is-open'); }); // #156
 
       $('title').textContent = hunt.title;
       const total = counts[hunt.id] || 0;

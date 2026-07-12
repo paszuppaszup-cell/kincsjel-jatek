@@ -95,8 +95,9 @@
         <form class="comment-form" id="commentForm" hidden>
           <textarea id="commentBody" maxlength="2000" placeholder="Írd meg a véleményed a pályáról…" aria-label="Hozzászólás" enterkeyhint="send"></textarea>
           <div style="display:flex;gap:var(--space-3);align-items:center;">
-            <button class="btn btn--primary" type="submit">Beküldöm</button>
+            <button class="btn btn--primary" type="submit" id="commentSubmit">Beküldöm</button>
             <span class="comment-note" id="commentNote" role="status" aria-live="polite"></span>
+            <span id="charCount" style="margin-left:auto;font-family:var(--font-mono);font-size:var(--text-xs);color:var(--ash-dim);">0/2000</span>
           </div>
         </form>
         <p class="spoiler-hint" id="spoilerHint" hidden>Tipp: megfejtést rejts el spoiler-jelöléssel — <code>||így||</code> — koppintásra fedi fel.</p>
@@ -124,8 +125,9 @@
     import { getPublishedHunt, listComments, addComment, addReply, deleteComment,
              toggleReaction, listReactions, reportComment, decodeComment,
              getLeaderboard, currentUser, esc } from './js/kincsjel.js';
-    import { toast, renderSpoilers, bindSpoilers, cleanProfanity, containsProfanity, haptic } from './js/ui.js';
+    import { toast, renderSpoilers, bindSpoilers, cleanProfanity, containsProfanity, haptic, timeAgo } from './js/ui.js';
     import './js/errlog.js';
+    import './js/netstatus.js';
 
     const $ = (id) => document.getElementById(id);
     const slug = new URLSearchParams(location.search).get('hunt');
@@ -133,6 +135,7 @@
     let sortMode = 'new';
     let reactions = {};
     let completers = new Set(); // #124 players who finished this hunt (from leaderboard)
+    let commentLimit = 20; // #146 pagination
     const REACTIONS = ['👍', '💡', '😂'];
 
     function fmtDateTime(iso) {
@@ -166,7 +169,7 @@
       if (me) tools.push(`<button class="comment__tool" data-report="${c.id}" type="button">Jelentés</button>`);
       if (me && c.user_id === me.id) tools.push(`<button class="comment__tool comment__del" data-del="${c.id}" type="button">Törlés</button>`);
       return `<div class="comment${isReply ? ' comment-reply' : ''}" data-id="${c.id}">
-        <div class="comment__head">${authorLink(c.author, true)}<span class="comment__time">${fmtDateTime(c.created_at)}</span></div>
+        <div class="comment__head">${authorLink(c.author, true)}<span class="comment__time" title="${fmtDateTime(c.created_at)}">${timeAgo(c.created_at)}</span></div>
         <p class="comment__body">${body}</p>
         ${reactionRow(c.id)}
         <div class="comment__tools">${tools.join('')}</div>
@@ -186,10 +189,18 @@
         ? new Date(b.created_at) - new Date(a.created_at)
         : new Date(a.created_at) - new Date(b.created_at));
       if (!parents.length) { el.innerHTML = '<p class="empty">Még nincs hozzászólás. Légy te az első!</p>'; return; }
-      el.innerHTML = parents.map((p) => {
+      const shown = parents.slice(0, commentLimit); // #146 paginate
+      el.innerHTML = shown.map((p) => {
         const kids = (childrenOf[p.id] || []).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
         return commentHtml(p, false) + kids.map((k) => commentHtml(k, true)).join('');
       }).join('');
+      if (parents.length > commentLimit) {
+        const more = document.createElement('button');
+        more.className = 'btn btn--ghost btn--block';
+        more.textContent = `További hozzászólások (${parents.length - commentLimit})`;
+        more.addEventListener('click', () => { commentLimit += 20; renderComments(currentRows); });
+        el.appendChild(more);
+      }
       bindSpoilers(el);
       wireCommentTools(el);
     }
@@ -250,19 +261,32 @@
       renderComments(currentRows);
     });
 
+    // #149 live character counter
+    $('commentBody').addEventListener('input', () => {
+      const n = $('commentBody').value.length;
+      $('charCount').textContent = n + '/2000';
+      $('charCount').style.color = n > 1900 ? 'var(--danger)' : 'var(--ash-dim)';
+    });
+
     $('commentForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const body = $('commentBody').value.trim();
       if (!body) return;
       if (containsProfanity(body)) { $('commentNote').textContent = 'Kérlek, kulturáltan fogalmazz.'; $('commentNote').className = 'comment-note err'; return; }
+      const btn = $('commentSubmit');
+      if (btn.disabled) return; // #152 double-submit guard
+      btn.disabled = true;
       $('commentNote').textContent = 'Küldés…'; $('commentNote').className = 'comment-note';
       try {
         await addComment(slug, body);
         $('commentBody').value = '';
+        $('charCount').textContent = '0/2000';
         $('commentNote').textContent = '';
         await loadComments();
       } catch (err) {
         $('commentNote').textContent = 'Hiba: ' + err.message; $('commentNote').className = 'comment-note err';
+      } finally {
+        btn.disabled = false;
       }
     });
 

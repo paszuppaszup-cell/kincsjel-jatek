@@ -205,7 +205,7 @@
   <script type="module">
     import { getPublishedHunt, getPublicClues, checkAnswer, markSolved,
              setCurrent, markDone, addHint, addWrong, ensureStarted, esc, applyThemeStyle, logEvent,
-             markClueOpen, recordClueSolved } from '../js/kincsjel.js';
+             markClueOpen, recordClueSolved, elapsedLabel, isPaused } from '../js/kincsjel.js';
     import { renderBlockStream } from '../js/card-render.js';
     import { sparkBurst, haptic } from '../js/ui.js';
     import { renderTools } from '../js/tools.js';
@@ -332,6 +332,9 @@
       $('backLink').href = `aktiv-vadaszat.html?hunt=${encodeURIComponent(slug)}`;
       $('clueLabel').textContent = (currentClue.label || (pos + '. jel')).toUpperCase();
       $('progressMeta').textContent = pos + ' / ' + total;
+      // #157 live elapsed timer in the top bar
+      const tick = () => { $('progressMeta').textContent = pos + ' / ' + total + '  ·  ⏱ ' + elapsedLabel(slug); };
+      tick(); setInterval(tick, 1000);
 
       if (currentClue.location_meta) {
         $('puzzleBadge').textContent = currentClue.location_meta;
@@ -408,6 +411,7 @@
     function wireLightbox() {
       $('lbClose').addEventListener('click', () => $('lightbox').classList.remove('is-open'));
       $('lightbox').addEventListener('click', (e) => { if (e.target === $('lightbox')) $('lightbox').classList.remove('is-open'); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('lightbox').classList.remove('is-open'); }); // #156
       $('blockStream').querySelectorAll('img').forEach((img) => {
         img.style.cursor = 'zoom-in';
         img.addEventListener('click', () => { $('lbImg').src = img.currentSrc || img.src; $('lightbox').classList.add('is-open'); });
@@ -477,6 +481,11 @@
       if (field.classList.contains('field--error') && input.value.trim()) {
         field.classList.remove('field--error'); helper.hidden = true; input.removeAttribute('aria-invalid');
       }
+    });
+
+    // #153 warn before leaving with an unsubmitted answer typed
+    window.addEventListener('beforeunload', (e) => {
+      if (input.value.trim() && !input.readOnly) { e.preventDefault(); e.returnValue = ''; }
     });
 
     form.addEventListener('submit', async (event) => {

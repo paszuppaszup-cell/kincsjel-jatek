@@ -63,7 +63,7 @@
       <span class="topbar__meta" id="lbMeta"></span>
     </header>
 
-    <main class="screen__body">
+    <main class="screen__body" id="main" tabindex="-1">
       <p class="lb-intro">Minél gyorsabban fejted meg a pályát, és minél kevesebb segítséget vagy hibás választ használsz, annál több pontot érsz. Csak bejelentkezett játékosok kerülnek fel.</p>
 
       <div class="field lb-filter">
@@ -73,6 +73,11 @@
         </select>
       </div>
 
+      <div class="seg" id="periodSeg" aria-label="Időszak" style="margin-bottom:var(--space-4);">
+        <button data-period="all" class="is-active" type="button">Összesített</button>
+        <button data-period="month" type="button">E havi</button>
+      </div>
+
       <div id="lbContent"><p class="lb-empty">Betöltés…</p></div>
     </main>
 
@@ -80,15 +85,18 @@
       <a class="tabbar__item" href="palyak.html"><svg aria-hidden="true"><use href="#icon-compass"></use></svg>Pályák</a>
       <a class="tabbar__item" href="terkep.html"><svg aria-hidden="true"><use href="#icon-map"></use></svg>Térkép</a>
       <a class="tabbar__item" href="ranglista.html" aria-current="page"><svg aria-hidden="true"><use href="#icon-trophy"></use></svg>Ranglista</a>
+      <a class="tabbar__item" href="profilom.html"><svg aria-hidden="true"><use href="#icon-profile"></use></svg>Profilom</a>
     </nav>
 
   </div>
 
   <script type="module">
     import { listPublishedHunts, getLeaderboard, esc } from './js/kincsjel.js';
+    import './js/errlog.js';
 
     const $ = (id) => document.getElementById(id);
     const filter = $('huntFilter');
+    let period = 'all';
 
     function fmtTime(s) {
       if (s == null) return '—';
@@ -96,6 +104,16 @@
       const pad = (n) => String(n).padStart(2, '0');
       const h = Math.floor(m / 60);
       return (h > 0 ? h + ':' + pad(m % 60) : m) + ':' + pad(sec);
+    }
+    const MEDAL = ['medal--gold', 'medal--silver', 'medal--bronze'];
+    function rankCell(i) {
+      // #12 podium medals for the top three
+      return i < 3
+        ? `<td class="lb-rank"><span class="medal ${MEDAL[i]}">${i + 1}</span></td>`
+        : `<td class="lb-rank">${i + 1}</td>`;
+    }
+    function authorLink(name) {
+      return `<a class="lb-player" href="jatekos.html?u=${encodeURIComponent(name || '')}" style="text-decoration:none;">${esc(name || 'Névtelen')}</a>`;
     }
 
     function renderRows(rows, showHunt) {
@@ -112,8 +130,8 @@
       </tr>`;
       const body = rows.map((r, i) => `
         <tr class="lb-row--${i + 1}">
-          <td class="lb-rank">${i + 1}</td>
-          <td class="lb-player">${esc(r.player)}</td>
+          ${rankCell(i)}
+          <td>${authorLink(r.player)}</td>
           ${showHunt ? `<td>${esc(r.hunt_title || r.hunt_slug)}</td>` : ''}
           <td class="lb-num">${fmtTime(r.elapsed_seconds)}</td>
           <td class="lb-num lb-score">${r.score}</td>
@@ -121,11 +139,19 @@
       $('lbContent').innerHTML = `<table class="lb-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
     }
 
+    // #51 keep only rows completed in the current calendar month
+    function filterPeriod(rows) {
+      if (period !== 'month') return rows;
+      const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+      return rows.filter((r) => { const d = new Date(r.completed_at); return d.getFullYear() === y && d.getMonth() === m; });
+    }
+
     async function load() {
       const slug = filter.value || null;
       $('lbContent').innerHTML = '<p class="lb-empty">Betöltés…</p>';
       try {
-        const rows = await getLeaderboard(slug);
+        let rows = await getLeaderboard(slug, 200);
+        rows = filterPeriod(rows);
         $('lbMeta').textContent = rows.length ? rows.length + ' eredmény' : '';
         renderRows(rows, !slug);
       } catch (err) {
@@ -133,6 +159,13 @@
         $('lbContent').innerHTML = '<p class="lb-empty">A ranglista betöltése nem sikerült.</p>';
       }
     }
+
+    $('periodSeg').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      period = b.dataset.period;
+      $('periodSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('is-active', x === b));
+      load();
+    });
 
     async function init() {
       try {

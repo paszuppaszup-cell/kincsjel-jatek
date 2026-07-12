@@ -15,6 +15,8 @@
   <meta name="apple-mobile-web-app-title" content="KINCSJEL">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
     .visually-hidden-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
@@ -76,6 +78,7 @@
       <span class="topbar__meta" id="mapMeta"></span>
     </header>
 
+    <div class="chip-row" id="mapFilter" style="padding:var(--space-2) var(--space-5);" role="group" aria-label="Térkép szűrő"></div>
     <main class="screen__body map-body">
       <div id="map"></div>
       <p class="map-note" id="mapNote"></p>
@@ -85,29 +88,51 @@
       <a class="tabbar__item" href="palyak.html"><svg aria-hidden="true"><use href="#icon-compass"></use></svg>Pályák</a>
       <a class="tabbar__item" href="terkep.html" aria-current="page"><svg aria-hidden="true"><use href="#icon-map"></use></svg>Térkép</a>
       <a class="tabbar__item" href="ranglista.html"><svg aria-hidden="true"><use href="#icon-trophy"></use></svg>Ranglista</a>
+      <a class="tabbar__item" href="profilom.html"><svg aria-hidden="true"><use href="#icon-profile"></use></svg>Profilom</a>
     </nav>
 
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <script type="module">
-    import { listPublishedHunts } from './js/kincsjel.js';
+    import { listPublishedHunts, listThemes, localCompletedSlugs } from './js/kincsjel.js';
     import { renderHuntMap } from './js/hunt-map.js';
+    import './js/errlog.js';
 
     const $ = (id) => document.getElementById(id);
+    let allHunts = [], activeTheme = '';
 
-    async function load() {
-      let hunts = [];
-      try { hunts = await listPublishedHunts(); }
-      catch (err) { console.error(err); $('mapNote').textContent = 'A pályák betöltése nem sikerült.'; return; }
-
-      const { locatedCount, total } = renderHuntMap($('map'), hunts);
+    function draw() {
+      const hunts = activeTheme ? allHunts.filter((h) => (h.theme?.slug || '') === activeTheme) : allHunts;
+      const { locatedCount, total } = renderHuntMap($('map'), hunts, { completedSlugs: localCompletedSlugs() });
       $('mapMeta').textContent = locatedCount ? locatedCount + ' pálya' : '';
       const missing = total - locatedCount;
       $('mapNote').textContent = locatedCount
         ? (missing > 0 ? `${missing} pályához még nincs megadva helyszín a térképen.` : 'Koppints egy jelre a részletekért.')
-        : 'Egyetlen pályához sincs még térképi helyszín megadva.';
+        : 'Ehhez a szűréshez nincs térképi helyszín.';
+    }
+
+    // #68 theme filter chips
+    function renderFilter(themes) {
+      const present = new Set(allHunts.map((h) => h.theme?.slug).filter(Boolean));
+      const chips = [{ slug: '', name: 'Összes' }, ...themes.filter((t) => present.has(t.slug))];
+      $('mapFilter').innerHTML = chips.map((c) =>
+        `<button class="theme-chip${activeTheme === c.slug ? ' is-active' : ''}" type="button" data-t="${c.slug}">${c.name}</button>`).join('');
+      $('mapFilter').querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
+        activeTheme = b.dataset.t;
+        $('mapFilter').querySelectorAll('.theme-chip').forEach((x) => x.classList.toggle('is-active', x === b));
+        draw();
+      }));
+    }
+
+    async function load() {
+      let themes = [];
+      try { [allHunts, themes] = await Promise.all([listPublishedHunts(), listThemes()]); }
+      catch (err) { console.error(err); $('mapNote').textContent = 'A pályák betöltése nem sikerült.'; return; }
+      renderFilter(themes);
+      draw();
     }
     load();
   </script>

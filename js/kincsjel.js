@@ -35,6 +35,8 @@ export const THEME_STYLES = [
   { slug: 'varos',     name: 'Városi neon',      accent: '#FF3E88', secondary: '#29E0E8', background: '#07080D', corners: 'eles',  font: 'mono' },
   { slug: 'tenger',    name: 'Tengerparti',      accent: '#3FB6D6', secondary: '#E8C15C', background: '#070D12', corners: 'lagy',  font: 'serif' },
   { slug: 'kripta',    name: 'Ódon kripta',      accent: '#C1443F', secondary: '#C9A24B', background: '#0B0808', corners: 'eles',  font: 'cinzel' },
+  { slug: 'sivatag',   name: 'Sivatagi karaván', accent: '#E0A44B', secondary: '#C97B4A', background: '#0F0B05', corners: 'lagy',  font: 'serif' },
+  { slug: 'jeg',       name: 'Jégvilág',         accent: '#7FD4E8', secondary: '#B9C6E0', background: '#070E13', corners: 'lagy',  font: 'serif' },
 ];
 
 // Corner and heading-font vocabularies a custom theme can choose from. Kept

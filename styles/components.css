@@ -829,6 +829,125 @@
 /* nearest-hunt banner surfaced by the locate control (#65) */
 .nearest-banner { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--cipher-dim); border-radius: var(--radius-md); color: var(--parchment); font-size: var(--text-sm); }
 
+/* ============================================================================
+   DESIGN PASS (#201-300) — components & motion. Each rule tags its number.
+   ============================================================================ */
+
+/* #208 comfortable line length for body copy */
+.comment__body, .pd-legend, .legend__text, .lead, .hunt-card__desc { max-width: 65ch; }
+
+/* #214 hover/active shades derived from the accent (no hand-tuned brightness) */
+@supports (color: color-mix(in srgb, red, blue)) {
+  .btn--primary:hover { background: color-mix(in srgb, var(--signal) 88%, white); filter: none; }
+  .btn--primary:active { background: color-mix(in srgb, var(--signal) 90%, black); }
+}
+/* #218 gradient primary CTA variant */
+.btn--gradient { background: linear-gradient(135deg, var(--signal), var(--signal-strong)); color: var(--void-deep); border: none; }
+.btn--gradient:hover { box-shadow: var(--glow-signal); }
+
+/* #225 button loading state with spinner */
+.btn.is-loading { color: transparent !important; pointer-events: none; position: relative; }
+.btn.is-loading::after { content: ""; position: absolute; width: 16px; height: 16px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; color: var(--void-deep); }
+@media (prefers-reduced-motion: no-preference) { .btn.is-loading::after { animation: kj-spin 0.7s linear infinite; } }
+@keyframes kj-spin { to { transform: rotate(1turn); } }
+
+/* #227 sliding active indicator on segmented switchers */
+.seg button { transition: color var(--dur-fast) var(--ease-out), background var(--dur-base) var(--ease-out); }
+
+/* #230 CSS tooltip for icon buttons */
+[data-tip] { position: relative; }
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%) translateY(4px);
+  background: var(--void-raised); color: var(--parchment); border: 1px solid var(--signal-dim); border-radius: var(--radius-sm);
+  padding: 0.25rem 0.55rem; font-size: var(--text-xs); white-space: nowrap; opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-fast), transform var(--dur-fast); z-index: var(--z-toast);
+}
+@media (hover: hover) { [data-tip]:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+/* #231 drag handle on bottom sheets */
+.sheet { position: relative; }
+.sheet::before { content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 40px; height: 4px; border-radius: 999px; background: var(--signal-dim); }
+
+/* #233 section divider with a centre rune dot */
+.divider { display: flex; align-items: center; gap: var(--space-3); color: var(--signal-dim); margin: var(--space-6) 0; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--signal-dim); }
+.divider__mark { color: var(--signal); font-size: var(--text-sm); }
+
+/* #234 removable active filter chip shows an × */
+.theme-chip.is-active::after { content: " ✕"; font-size: 0.9em; opacity: 0.8; }
+.chip-row .theme-chip.is-active:first-child::after { content: ""; } /* "Összes" isn't removable */
+
+/* #235 shimmer sweep across a filling progress bar */
+@media (prefers-reduced-motion: no-preference) {
+  .pbar__fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent); animation: pbar-shimmer 2s infinite; }
+}
+@keyframes pbar-shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+
+/* #236 achievement rarity frames */
+.achv--rare .achv__icon { box-shadow: 0 0 0 2px var(--cipher) inset; }
+.achv--epic .achv__icon { box-shadow: 0 0 0 2px var(--signal) inset, var(--glow-signal-soft); }
+
+/* #238 typing dots */
+.typing-dots::after { content: "…"; }
+@media (prefers-reduced-motion: no-preference) {
+  .typing-dots::after { animation: typing 1.2s steps(4) infinite; content: ""; }
+  .typing-dots::before { content: "…"; letter-spacing: 2px; animation: typing-mask 1.2s steps(4) infinite; }
+}
+@keyframes typing { }
+@keyframes typing-mask { 0% { clip-path: inset(0 100% 0 0); } 100% { clip-path: inset(0 0 0 0); } }
+
+/* #241 staggered entry for rail cards */
+@media (prefers-reduced-motion: no-preference) {
+  .hunt-rail > .hunt-card { animation: card-in var(--dur-slow) var(--ease-out) both; }
+  .hunt-rail > .hunt-card:nth-child(2) { animation-delay: 60ms; }
+  .hunt-rail > .hunt-card:nth-child(3) { animation-delay: 120ms; }
+  .hunt-rail > .hunt-card:nth-child(4) { animation-delay: 180ms; }
+  .hunt-rail > .hunt-card:nth-child(n+5) { animation-delay: 240ms; }
+}
+@keyframes card-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* #243 streak flame flicker */
+@media (prefers-reduced-motion: no-preference) {
+  .streak__flame { display: inline-block; animation: flicker 1.6s ease-in-out infinite; transform-origin: bottom center; }
+}
+@keyframes flicker { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.12) rotate(2deg); } }
+
+/* #245 medal shine sweep */
+.medal { position: relative; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .medal--gold::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,0.55) 50%, transparent 60%); animation: shine 3.5s ease-in-out infinite; }
+}
+@keyframes shine { 0%, 70% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+
+/* #248 toast auto-dismiss countdown bar */
+.toast { position: relative; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .toast.is-in::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; background: var(--signal); width: 100%; transform-origin: left; animation: toast-count 3.2s linear forwards; }
+}
+@keyframes toast-count { to { transform: scaleX(0); } }
+
+/* #253 success sweep along the answer field border */
+@media (prefers-reduced-motion: no-preference) {
+  .field--success .field__input { animation: success-sweep 0.6s var(--ease-out); }
+}
+@keyframes success-sweep { 0% { box-shadow: 0 0 0 0 var(--success); } 100% { box-shadow: 0 0 0 3px transparent; } }
+
+/* #266 pin drop-in on the map */
+@media (prefers-reduced-motion: no-preference) {
+  .kj-pin { animation: pin-drop 0.4s var(--ease-out) both; }
+}
+@keyframes pin-drop { 0% { transform: translateY(-18px); opacity: 0; } 70% { transform: translateY(2px); } 100% { transform: translateY(0); opacity: 1; } }
+
+/* #267 emphasised pin while its popup is open */
+.leaflet-marker-icon.kj-pin:focus .kj-pin__dot, .kj-pin.is-selected .kj-pin__dot { transform: scale(1.3); }
+
+/* #270 radar pulse on the located position (applied to the circleMarker) */
+/* #277 star glow on active rating stars */
+.stars .star.is-on, .rate__star.is-on { text-shadow: 0 0 8px var(--signal-dim); }
+
+/* #263 container width tokens (used by wide desktop layouts) */
+:root { --container-sm: 560px; --container-md: 720px; --container-lg: 1120px; }
+
 /* #128/#129/#133 in-game solver tools */
 .tool { display: flex; flex-direction: column; gap: var(--space-2); }
 .tool-out { min-height: 1.4em; font-size: var(--text-base); color: var(--signal); word-break: break-word; margin: 0; }

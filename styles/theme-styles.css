@@ -127,6 +127,45 @@
     repeating-linear-gradient(-45deg, rgba(201, 162, 75, 0.03) 0 1px, transparent 1px 10px);
 }
 
+/* ---------- sivatag: Sivatagi karaván (desert) — #213 ---------- */
+.screen[data-style="sivatag"], .hunt-card[data-style="sivatag"], .style-swatch[data-style="sivatag"] {
+  --signal: #E0A44B; --signal-strong: #F0BE6E; --signal-dim: rgba(224,164,75,0.35); --signal-faint: rgba(224,164,75,0.08);
+  --cipher: #C97B4A; --cipher-dim: rgba(201,123,74,0.35);
+  --void: #191207; --void-deep: #0F0B05; --void-raised: #241a0e;
+  --font-display: 'Cormorant SC', serif; --heading-tracking: 0.02em; --heading-transform: none;
+  --radius-sm: 3px; --radius-md: 8px; --radius-sheet: 22px;
+  --glow-signal: 0 0 22px rgba(224,164,75,0.5); --glow-signal-soft: 0 0 14px rgba(224,164,75,0.3); --glow-cipher: 0 0 18px rgba(201,123,74,0.4);
+}
+.screen[data-style="sivatag"] {
+  background: radial-gradient(120% 70% at 50% -10%, #3a2a12 0%, var(--void-deep) 60%),
+    repeating-linear-gradient(100deg, rgba(224,164,75,0.05) 0 3px, transparent 3px 40px);
+}
+
+/* ---------- jeg: Jégvilág (frost) — #213 ---------- */
+.screen[data-style="jeg"], .hunt-card[data-style="jeg"], .style-swatch[data-style="jeg"] {
+  --signal: #7FD4E8; --signal-strong: #A6E6F4; --signal-dim: rgba(127,212,232,0.35); --signal-faint: rgba(127,212,232,0.08);
+  --cipher: #B9C6E0; --cipher-dim: rgba(185,198,224,0.35);
+  --void: #0C141B; --void-deep: #070E13; --void-raised: #131f29;
+  --font-display: 'Cormorant SC', serif; --heading-tracking: 0.03em; --heading-transform: none;
+  --radius-sm: 5px; --radius-md: 11px; --radius-sheet: 28px;
+  --glow-signal: 0 0 24px rgba(127,212,232,0.5); --glow-signal-soft: 0 0 14px rgba(127,212,232,0.32); --glow-cipher: 0 0 18px rgba(185,198,224,0.4);
+}
+.screen[data-style="jeg"] {
+  background: radial-gradient(120% 70% at 50% -10%, #16303c 0%, var(--void-deep) 60%),
+    repeating-linear-gradient(60deg, rgba(127,212,232,0.04) 0 1px, transparent 1px 18px);
+}
+
+/* #211 per-theme text selection colour */
+.screen[data-style="erdo"] ::selection { background: rgba(140,193,82,0.4); }
+.screen[data-style="varos"] ::selection { background: rgba(255,62,136,0.4); }
+.screen[data-style="tenger"] ::selection { background: rgba(63,182,214,0.4); }
+.screen[data-style="kripta"] ::selection { background: rgba(193,68,63,0.4); }
+.screen[data-style="sivatag"] ::selection { background: rgba(224,164,75,0.4); }
+.screen[data-style="jeg"] ::selection { background: rgba(127,212,232,0.4); }
+
+/* #221 per-theme scrollbar accent on themed screens */
+.screen[data-style] { scrollbar-color: var(--signal-dim) transparent; }
+
 /* small round color-preview dot used in the admin theme manager */
 .style-swatch {
   display: inline-block;

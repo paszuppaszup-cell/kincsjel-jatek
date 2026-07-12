@@ -43,17 +43,31 @@
   --heading-tracking: 0.015em;
   --heading-transform: none;
 
-  /* ---- type scale ---- */
+  /* ---- type scale (#201 fluid display sizes so headings breathe on mobile) ---- */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;
-  --text-xl: 1.5rem;
-  --text-2xl: 2rem;
-  --text-3xl: 2.75rem;
+  --text-xl: clamp(1.3rem, 1.1rem + 1vw, 1.5rem);
+  --text-2xl: clamp(1.6rem, 1.3rem + 1.6vw, 2rem);
+  --text-3xl: clamp(2rem, 1.5rem + 2.6vw, 2.75rem);
   --text-4xl: clamp(2.5rem, 6vw, 4rem);
   --leading-tight: 1.1;
   --leading-body: 1.65;
+
+  /* ---- #298 z-index scale (replaces scattered magic numbers) ---- */
+  --z-nav: 20;
+  --z-sticky: 30;
+  --z-scrim: 100;
+  --z-toast: 200;
+  --z-spark: 250;
+  --z-banner: 300;
+  --z-lightbox: 400;
+
+  /* ---- #299 shadow scale ---- */
+  --shadow-sm: 0 4px 12px -6px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 12px 28px -14px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
 
   /* ---- spacing scale (4px base) ---- */
   --space-1: 0.25rem;
@@ -194,6 +208,21 @@ h1, h2, h3, h4 {
   text-transform: var(--heading-transform);
   margin: 0;
   text-wrap: balance;
+  /* #203 old-style figures + discretionary ligatures on display type */
+  font-feature-settings: "onum" 1, "liga" 1, "dlig" 1;
+}
+
+/* #205 avoid orphans in body copy; #204 hyphenate long Hungarian words on narrow screens */
+p { text-wrap: pretty; }
+@media (max-width: 520px) {
+  p, .comment__body, .hunt-card__desc { hyphens: auto; -webkit-hyphens: auto; }
+}
+
+/* #207 refined link underlines */
+a:not(.btn):not(.tabbar__item):not(.topbar__back) {
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+  text-decoration-skip-ink: auto;
 }
 
 code, .mono {

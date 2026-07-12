@@ -986,6 +986,7 @@
       $('fLat').value = '';
       $('fLng').value = '';
       setCover(null);
+      $('fCoverAlt').value = '';
       $('coverNote').textContent = '';
       $('fDifficulty').value = 'Közepes';
       $('fMinutes').value = '';
@@ -1018,6 +1019,8 @@
       $('fLat').value = data.lat ?? '';
       $('fLng').value = data.lng ?? '';
       setCover(data.cover_url);
+      // #84 restore the stored alt text for this hunt (audit fix: was write-only)
+      try { $('fCoverAlt').value = localStorage.getItem('kincsjel:coveralt:' + id) || ''; } catch { $('fCoverAlt').value = ''; }
       $('coverNote').textContent = '';
       $('fDifficulty').value = data.difficulty || 'Közepes';
       $('fMinutes').value = data.estimated_minutes ?? '';

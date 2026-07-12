@@ -594,7 +594,9 @@
 /* #4 card hover lift — pointer devices only, so touch taps stay instant */
 @media (hover: hover) and (pointer: fine) {
   .hunt-card, .card--raised { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
-  a.hunt-card:hover, .hunt-card--interactive:hover { transform: translateY(-4px); box-shadow: var(--glow-signal-soft), var(--shadow-card); }
+  /* cards are <article class="hunt-card card card--raised"> — match the class
+     itself, not a.hunt-card (audit fix #4) */
+  .hunt-card:hover { transform: translateY(-4px); box-shadow: var(--glow-signal-soft), var(--shadow-card); }
 }
 
 /* #5 recommended card — animated conic amber border */

@@ -198,6 +198,15 @@
       return 'kb. ' + m + ' perc';
     }
 
+    // #69 CartoDB dark tile URL covering the given point (slippy-map math)
+    function tileFor(lat, lng, z = 13) {
+      const n = 2 ** z;
+      const x = Math.floor(((lng + 180) / 360) * n);
+      const rad = (lat * Math.PI) / 180;
+      const y = Math.floor(((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n);
+      return `https://a.basemaps.cartocdn.com/dark_all/${z}/${x}/${y}.png`;
+    }
+
     const huntBySlug = new Map();
     let allHunts = [], allThemes = [], cluecounts = {};
     let recommendedSlug = null;
@@ -213,9 +222,16 @@
       const play = done ? 'Újra' : (started ? 'Folytatom' : 'Játék');
       const meta = [h.location_label, minutesLabel(h.estimated_minutes), total ? total + ' jel' : null].filter(Boolean).map(esc).join(' · ');
       const initial = esc((h.title || '?').trim()[0] || '?');
-      const cover = h.cover_url
-        ? `<a class="hunt-card__cover" href="palya.html?hunt=${encodeURIComponent(h.slug)}"><img src="${esc(thumb(h.cover_url, 600))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(h.cover_url)}'"></a>`
-        : `<a class="hunt-card__cover" href="palya.html?hunt=${encodeURIComponent(h.slug)}" aria-hidden="true"><span class="cover-mono">${initial}</span></a>`;
+      const detailHref = `palya.html?hunt=${encodeURIComponent(h.slug)}`;
+      let cover;
+      if (h.cover_url) {
+        cover = `<a class="hunt-card__cover" href="${detailHref}"><img src="${esc(thumb(h.cover_url, 600))}" alt="${esc(h.title)} — borítókép" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(h.cover_url)}'"></a>`;
+      } else if (h.lat != null && h.lng != null) {
+        // #69 static tile minimap for a coverless hunt with a location
+        cover = `<a class="hunt-card__cover" href="${detailHref}" aria-hidden="true"><span class="card-minimap" style="display:grid;place-items:center;background:var(--void-deep) url('${tileFor(h.lat, h.lng)}') center/cover;"><span style="width:12px;height:12px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 3px var(--signal-dim), var(--glow-signal-soft);"></span></span></a>`;
+      } else {
+        cover = `<a class="hunt-card__cover" href="${detailHref}" aria-hidden="true"><span class="cover-mono">${initial}</span></a>`;
+      }
       const rec = h.slug === recommendedSlug ? '<span class="rec-badge">★ Ajánlott kezdés</span>' : '';
       const stat = ratingStats[h.slug];
       const stars = stat ? `<span class="hunt-card__stars">${starDisplay(stat.avg, stat.count)}</span>` : '';

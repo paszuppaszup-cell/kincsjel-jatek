@@ -191,10 +191,12 @@
     import { sparkBurst, haptic } from '../js/ui.js';
     import '../js/errlog.js';
 
-    // #40 offline clue cache — remember the last clue payload per hunt so a lost
-    // connection mid-hunt still lets the player read the current clue.
+    // #40 offline clue cache — remember the last hunt + clue payload per hunt so
+    // a lost connection mid-hunt still lets the player read the current clue.
     function cacheClues(slug, clues) { try { localStorage.setItem('kincsjel:clues:' + slug, JSON.stringify(clues)); } catch { /* quota */ } }
     function cachedClues(slug) { try { return JSON.parse(localStorage.getItem('kincsjel:clues:' + slug)) || null; } catch { return null; } }
+    function cacheHunt(slug, hunt) { try { localStorage.setItem('kincsjel:hunt:' + slug, JSON.stringify(hunt)); } catch { /* quota */ } }
+    function cachedHunt(slug) { try { return JSON.parse(localStorage.getItem('kincsjel:hunt:' + slug)) || null; } catch { return null; } }
 
     // #39 accent/space-insensitive normalisation, tried as fallback variants
     // against the server check so "Kőlépcső" ≈ "kolepcso" ≈ "ko lepcso".
@@ -275,19 +277,22 @@
 
     async function main() {
       if (!slug || !pos) { fail('Hiányzó pálya vagy jel. Térj vissza a pályához.'); return; }
-      let hunt, clues;
+      let hunt = null, clues = null;
       try {
         hunt = await getPublishedHunt(slug);
         if (!hunt) { fail('Ez a pálya nem található.'); return; }
         clues = await getPublicClues(hunt.id);
-        cacheClues(slug, clues); // #40 keep an offline copy
+        cacheClues(slug, clues); cacheHunt(slug, hunt); // #40 keep an offline copy
       } catch (err) {
         console.error(err);
-        clues = cachedClues(slug); // #40 fall back to the cached copy when offline
+        // #40 fall back to the cached copies when offline — the hunt too, so
+        // theming below doesn't dereference undefined (audit fix)
+        hunt = hunt || cachedHunt(slug);
+        clues = cachedClues(slug);
         if (!clues) { fail('A rejtvény betöltése nem sikerült.'); return; }
       }
 
-      applyThemeStyle(document.querySelector('.screen'), hunt.theme);
+      applyThemeStyle(document.querySelector('.screen'), hunt?.theme);
       total = clues.length;
       currentClue = clues.find((c) => c.position === pos);
       if (!currentClue) { fail('Ez a jel nem található ezen a pályán.'); return; }

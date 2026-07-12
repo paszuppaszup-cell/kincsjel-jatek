@@ -743,7 +743,7 @@ export function nemesisFor(rows, playerName) {
 
 // Replies (#56) are encoded in comments.body with an invisible marker so no
 // parent_id column is required: "↳<parentId><text>".
-const REPLY_RE = /^↳([0-9a-fA-F-]{36})([\s\S]*)$/;
+const REPLY_RE = /^↳(\d+|[0-9a-fA-F-]{36})([\s\S]*)$/;
 export function decodeComment(body) {
   const m = REPLY_RE.exec(String(body || ''));
   return m ? { parentId: m[1], text: m[2] } : { parentId: null, text: String(body || '') };

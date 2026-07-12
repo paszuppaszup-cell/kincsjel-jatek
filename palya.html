@@ -234,6 +234,7 @@
 
       if (hunt.cover_url) {
         $('cover').src = hunt.cover_url; $('cover').hidden = false;
+        $('cover').alt = hunt.title + ' — borítókép';
         // #43 open cover in a zoomable lightbox
         $('cover').style.cursor = 'zoom-in';
         $('cover').addEventListener('click', () => { $('lbImg').src = hunt.cover_url; $('lightbox').classList.add('is-open'); });

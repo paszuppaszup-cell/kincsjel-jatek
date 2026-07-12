@@ -121,6 +121,12 @@
           <span class="stat__label">Megfejtett jel eddig</span>
         </div>
       </section>
+
+      <div class="reveal" id="runControls" hidden style="display:flex;gap:var(--space-3);flex-wrap:wrap;margin-top:var(--space-3);">
+        <button class="btn btn--secondary" id="pauseBtn" type="button">⏸ Szünet</button>
+        <button class="btn btn--ghost" id="checkinBtn" type="button" hidden>📍 Itt vagyok?</button>
+      </div>
+      <p class="state-msg reveal" id="checkinNote" hidden style="margin-top:var(--space-2);"></p>
     </main>
 
     <nav class="tabbar" aria-label="Alsó navigáció">
@@ -142,7 +148,10 @@
 
   <script type="module">
     import { getPublishedHunt, getPublicClues, getProgress, ensureStarted,
-             getCurrent, isDone, solvedCount, elapsedLabel, esc, applyThemeStyle, logEvent } from '../js/kincsjel.js';
+             getCurrent, isDone, solvedCount, elapsedLabel, esc, applyThemeStyle, logEvent,
+             pauseRun, resumeRun, isPaused, getPosition, haversineKm } from '../js/kincsjel.js';
+    import { toast, haptic } from '../js/ui.js';
+    import '../js/errlog.js';
 
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(location.search);
@@ -243,8 +252,40 @@
       $('statSolved').textContent = solved + ' / ' + total;
       $('statsRow').hidden = false;
 
-      // live-tick the elapsed time
+      // live-tick the elapsed time (freezes while paused, #36)
       setInterval(() => { $('statTime').textContent = elapsedLabel(slug); }, 1000);
+
+      // #36 pause / resume the run clock
+      if (!done) {
+        $('runControls').hidden = false;
+        const pauseBtn = $('pauseBtn');
+        const syncPause = () => { pauseBtn.textContent = isPaused(slug) ? '▶ Folytatás' : '⏸ Szünet'; };
+        syncPause();
+        pauseBtn.addEventListener('click', () => {
+          if (isPaused(slug)) { resumeRun(slug); toast('A játékidő újraindult.'); }
+          else { pauseRun(slug); toast('Szüneteltetve — az idő megállt.'); }
+          syncPause();
+        });
+
+        // #41 optional GPS check-in against the hunt's start coordinate
+        if (hunt.lat != null && hunt.lng != null) {
+          const cin = $('checkinBtn'); cin.hidden = false;
+          cin.addEventListener('click', async () => {
+            cin.disabled = true; cin.textContent = '📍 Keresés…';
+            const me = await getPosition();
+            cin.disabled = false; cin.textContent = '📍 Itt vagyok?';
+            const note = $('checkinNote'); note.hidden = false;
+            if (!me) { note.textContent = 'A helymeghatározás nem érhető el.'; return; }
+            const km = haversineKm(me, { lat: hunt.lat, lng: hunt.lng });
+            haptic(15);
+            if (km == null) { note.textContent = 'Nem sikerült kiszámolni a távolságot.'; return; }
+            note.textContent = km < 0.15
+              ? '✓ A helyszínen vagy — kezdheted a keresést!'
+              : `A pálya kezdőpontja kb. ${km < 10 ? km.toFixed(1) : Math.round(km)} km-re van innen.`;
+            note.style.color = km < 0.15 ? 'var(--success)' : 'var(--ash)';
+          });
+        }
+      }
     }
 
     // reveal-on-scroll

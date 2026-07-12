@@ -211,11 +211,49 @@ export function addWrong(slug) {
   saveProgress(slug, p);
   return p;
 }
-// Whole-run elapsed time in seconds since the hunt was first opened.
+// Whole-run elapsed time in seconds since the hunt was first opened, minus any
+// paused time (#36). If currently paused, the clock is frozen at pause start.
 export function elapsedSeconds(slug) {
   const p = getProgress(slug);
   if (!p.startedAt) return 0;
-  return Math.max(0, Math.floor((Date.now() - p.startedAt) / 1000));
+  const end = p.pauseStart || Date.now();
+  const paused = p.pausedMs || 0;
+  return Math.max(0, Math.floor((end - p.startedAt - paused) / 1000));
+}
+
+/* ---- #36 pause / resume the run clock ---- */
+export function pauseRun(slug) {
+  const p = ensureStarted(slug);
+  if (!p.pauseStart) { p.pauseStart = Date.now(); saveProgress(slug, p); }
+  return p;
+}
+export function resumeRun(slug) {
+  const p = getProgress(slug);
+  if (p.pauseStart) { p.pausedMs = (p.pausedMs || 0) + (Date.now() - p.pauseStart); delete p.pauseStart; saveProgress(slug, p); }
+  return p;
+}
+export function isPaused(slug) { return !!getProgress(slug).pauseStart; }
+
+/* ---- #37 per-clue timing ---- */
+export function markClueOpen(slug, pos) {
+  const p = ensureStarted(slug);
+  p.clueOpenAt = p.clueOpenAt || {};
+  if (!p.clueOpenAt[pos]) { p.clueOpenAt[pos] = Date.now(); saveProgress(slug, p); }
+  return p;
+}
+export function recordClueSolved(slug, pos) {
+  const p = ensureStarted(slug);
+  p.clueTimes = p.clueTimes || {};
+  const open = (p.clueOpenAt || {})[pos];
+  if (open) { p.clueTimes[pos] = Math.max(1, Math.round((Date.now() - open) / 1000)); if (p.clueOpenAt) delete p.clueOpenAt[pos]; saveProgress(slug, p); }
+  return p;
+}
+export function clueTimes(slug) { return getProgress(slug).clueTimes || {}; }
+export function slowestClue(slug) {
+  const t = clueTimes(slug);
+  let best = null;
+  for (const k of Object.keys(t)) if (!best || t[k] > best.seconds) best = { pos: Number(k), seconds: t[k] };
+  return best;
 }
 export function solvedCount(slug) {
   return (getProgress(slug).solved || []).length;
@@ -267,7 +305,7 @@ export function lastActiveProgress() {
 export function elapsedLabel(slug) {
   const p = getProgress(slug);
   if (!p.startedAt) return '00:00';
-  let s = Math.max(0, Math.floor((Date.now() - p.startedAt) / 1000));
+  let s = elapsedSeconds(slug);
   const h = Math.floor(s / 3600); s -= h * 3600;
   const m = Math.floor(s / 60); s -= m * 60;
   const pad = (n) => String(n).padStart(2, '0');

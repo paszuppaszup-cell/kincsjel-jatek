@@ -141,8 +141,14 @@
       <form class="valasz-form" id="valasz-form" novalidate hidden>
         <div class="field" id="valasz-field">
           <label class="field__label" for="valasz">A válaszod</label>
-          <input class="field__input" type="text" id="valasz" name="valasz" autocomplete="off" placeholder="Írd be, amit a köveken találtál…" aria-describedby="valasz-helper">
+          <input class="field__input" type="text" id="valasz" name="valasz" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" placeholder="Írd be, amit a köveken találtál…" aria-describedby="valasz-helper">
           <p class="field__helper" id="valasz-helper" role="status" aria-live="polite" hidden></p>
+        </div>
+        <!-- #42 scan a QR code found at the location to fill the answer -->
+        <button type="button" class="btn btn--ghost btn--block" id="qrBtn" hidden>📷 QR-kód beolvasása</button>
+        <div id="qrWrap" hidden style="position:relative;border:1px solid var(--signal-dim);border-radius:var(--radius-md);overflow:hidden;">
+          <video id="qrVideo" playsinline muted style="width:100%;display:block;"></video>
+          <button type="button" class="btn btn--secondary" id="qrCancel" style="position:absolute;top:var(--space-2);right:var(--space-2);">Mégse</button>
         </div>
         <button type="submit" class="btn btn--primary btn--block" id="valasz-submit">Beküldöm</button>
       </form>
@@ -171,10 +177,34 @@
 
   </div>
 
+  <!-- #43 image lightbox for clue pictures -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Kép nagyítva">
+    <button class="btn btn--secondary lightbox__close" id="lbClose" type="button">Bezárás</button>
+    <img id="lbImg" alt="">
+  </div>
+
   <script type="module">
     import { getPublishedHunt, getPublicClues, checkAnswer, markSolved,
-             setCurrent, markDone, addHint, addWrong, ensureStarted, esc, applyThemeStyle, logEvent } from '../js/kincsjel.js';
+             setCurrent, markDone, addHint, addWrong, ensureStarted, esc, applyThemeStyle, logEvent,
+             markClueOpen, recordClueSolved } from '../js/kincsjel.js';
     import { renderBlockStream } from '../js/card-render.js';
+    import { sparkBurst, haptic } from '../js/ui.js';
+    import '../js/errlog.js';
+
+    // #40 offline clue cache — remember the last clue payload per hunt so a lost
+    // connection mid-hunt still lets the player read the current clue.
+    function cacheClues(slug, clues) { try { localStorage.setItem('kincsjel:clues:' + slug, JSON.stringify(clues)); } catch { /* quota */ } }
+    function cachedClues(slug) { try { return JSON.parse(localStorage.getItem('kincsjel:clues:' + slug)) || null; } catch { return null; } }
+
+    // #39 accent/space-insensitive normalisation, tried as fallback variants
+    // against the server check so "Kőlépcső" ≈ "kolepcso" ≈ "ko lepcso".
+    function answerVariants(v) {
+      const base = v.trim();
+      const deacc = base.normalize('NFD').replace(/[̀-ͯ]/g, '');
+      const set = new Set([base, base.toLowerCase(), deacc, deacc.toLowerCase(),
+        base.replace(/\s+/g, ''), deacc.toLowerCase().replace(/\s+/g, '')]);
+      return [...set].filter(Boolean);
+    }
 
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(location.search);
@@ -222,6 +252,7 @@
 
     /* ---------- navigation / advancing ---------- */
     function advance(target) {
+      recordClueSolved(slug, pos); // #37 stop this clue's timer
       markSolved(slug, pos);
       let nextPos = null;
       if (target === 'end') {
@@ -249,7 +280,12 @@
         hunt = await getPublishedHunt(slug);
         if (!hunt) { fail('Ez a pálya nem található.'); return; }
         clues = await getPublicClues(hunt.id);
-      } catch (err) { console.error(err); fail('A rejtvény betöltése nem sikerült.'); return; }
+        cacheClues(slug, clues); // #40 keep an offline copy
+      } catch (err) {
+        console.error(err);
+        clues = cachedClues(slug); // #40 fall back to the cached copy when offline
+        if (!clues) { fail('A rejtvény betöltése nem sikerült.'); return; }
+      }
 
       applyThemeStyle(document.querySelector('.screen'), hunt.theme);
       total = clues.length;
@@ -257,6 +293,7 @@
       if (!currentClue) { fail('Ez a jel nem található ezen a pályán.'); return; }
 
       ensureStarted(slug);
+      markClueOpen(slug, pos); // #37 start this clue's timer
       $('backLink').href = `aktiv-vadaszat.html?hunt=${encodeURIComponent(slug)}`;
       $('clueLabel').textContent = (currentClue.label || (pos + '. jel')).toUpperCase();
       $('progressMeta').textContent = pos + ' / ' + total;
@@ -271,11 +308,13 @@
       }
 
       renderBlocks(currentClue.blocks);
+      wireLightbox(); // #43
       logEvent('clue_open', { huntSlug: slug, cluePos: pos, detail: currentClue.label || (pos + '. jel') });
 
       const hasButtons = Array.isArray(currentClue.buttons) && currentClue.buttons.length > 0;
       if (currentClue.has_answer) {
         form.hidden = false;
+        setupQr(); // #42
       }
       if (hasButtons) {
         const wrap = $('navButtons');
@@ -296,14 +335,73 @@
       setGateEnabled(pendingPuzzles === 0);
     }
 
-    // hint disclosure
+    /* ---------- #43 clue-image lightbox ---------- */
+    function wireLightbox() {
+      $('lbClose').addEventListener('click', () => $('lightbox').classList.remove('is-open'));
+      $('lightbox').addEventListener('click', (e) => { if (e.target === $('lightbox')) $('lightbox').classList.remove('is-open'); });
+      $('blockStream').querySelectorAll('img').forEach((img) => {
+        img.style.cursor = 'zoom-in';
+        img.addEventListener('click', () => { $('lbImg').src = img.currentSrc || img.src; $('lightbox').classList.add('is-open'); });
+      });
+    }
+
+    /* ---------- #42 QR-code answer scanning (BarcodeDetector, no library) ---------- */
+    let qrStream = null, qrRaf = 0;
+    function stopQr() {
+      if (qrRaf) cancelAnimationFrame(qrRaf), qrRaf = 0;
+      if (qrStream) { qrStream.getTracks().forEach((t) => t.stop()); qrStream = null; }
+      $('qrWrap').hidden = true;
+    }
+    function setupQr() {
+      const btn = $('qrBtn');
+      if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) return; // unsupported → stay hidden
+      btn.hidden = false;
+      $('qrCancel').addEventListener('click', stopQr);
+      btn.addEventListener('click', async () => {
+        try {
+          const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+          qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          const v = $('qrVideo'); v.srcObject = qrStream; await v.play();
+          $('qrWrap').hidden = false;
+          const scan = async () => {
+            if (!qrStream) return;
+            try {
+              const codes = await detector.detect(v);
+              if (codes && codes[0]?.rawValue) { input.value = codes[0].rawValue; stopQr(); haptic(20); form.requestSubmit(); return; }
+            } catch { /* frame not ready */ }
+            qrRaf = requestAnimationFrame(scan);
+          };
+          qrRaf = requestAnimationFrame(scan);
+        } catch { stopQr(); helper.textContent = 'A kamera nem érhető el.'; helper.hidden = false; }
+      });
+    }
+
+    // #38 tiered hint: a gentle nudge first (location hint / teaser), then the full hint.
+    let hintTier = 0;
     $('hint-toggle').addEventListener('click', () => {
       const t = $('hint-toggle'), hint = $('hint-text');
-      const open = t.getAttribute('aria-expanded') === 'true';
-      t.setAttribute('aria-expanded', String(!open));
-      hint.hidden = open;
-      t.textContent = open ? 'Kérek egy segítséget' : 'Elrejtem a segítséget';
-      if (!open) { addHint(slug); logEvent('hint_used', { huntSlug: slug, cluePos: pos }); }
+      const full = currentClue?.hint_text || '';
+      const teaser = full.split(/(?<=[.!?])\s/)[0] || full;
+      const hasTiers = teaser && teaser.length < full.length;
+      if (hintTier === 0) {
+        hint.textContent = hasTiers ? teaser : full;
+        hint.hidden = false;
+        t.setAttribute('aria-expanded', 'true');
+        addHint(slug); logEvent('hint_used', { huntSlug: slug, cluePos: pos, detail: 'tier1' });
+        hintTier = 1;
+        t.textContent = hasTiers ? 'Kérek több segítséget' : 'Elrejtem a segítséget';
+        if (!hasTiers) hintTier = 2;
+      } else if (hintTier === 1) {
+        hint.textContent = full;
+        addHint(slug); logEvent('hint_used', { huntSlug: slug, cluePos: pos, detail: 'tier2' });
+        hintTier = 2;
+        t.textContent = 'Elrejtem a segítséget';
+      } else {
+        hint.hidden = true;
+        t.setAttribute('aria-expanded', 'false');
+        t.textContent = 'Kérek egy segítséget';
+        hintTier = 0;
+      }
     });
 
     input.addEventListener('input', () => {
@@ -324,8 +422,12 @@
       }
       submitBtn.disabled = true; submitBtn.textContent = 'Ellenőrzés…';
       let ok = false;
-      try { ok = await checkAnswer(currentClue.id, value); }
-      catch (err) { console.error(err); }
+      try {
+        // #39 accept the exact guess or an accent/space-insensitive variant
+        for (const variant of answerVariants(value)) {
+          if (await checkAnswer(currentClue.id, variant)) { ok = true; break; }
+        }
+      } catch (err) { console.error(err); }
 
       if (!ok) {
         addWrong(slug);
@@ -337,12 +439,16 @@
         return;
       }
 
+      stopQr();
       logEvent('clue_solved', { huntSlug: slug, cluePos: pos });
       field.classList.remove('field--error'); field.classList.add('field--success');
       input.removeAttribute('aria-invalid');
       helper.textContent = 'Helyes. A jel felfénylik — irány a következő állomás.';
       helper.hidden = false; input.setAttribute('readonly', 'true');
       submitBtn.textContent = 'Rendben ✓';
+      haptic(30);
+      const r = submitBtn.getBoundingClientRect(); // #7 celebratory spark
+      sparkBurst(r.left + r.width / 2, r.top + r.height / 2, 18);
       setTimeout(() => advance('next'), 850);
     });
 

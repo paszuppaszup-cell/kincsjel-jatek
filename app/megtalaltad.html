@@ -135,9 +135,12 @@
         </div>
       </section>
 
+      <div id="finalResult" class="reveal"></div>
+
       <div class="celebrate__actions reveal">
         <a class="btn btn--primary btn--block" id="continueCta" href="#">Folytatom a következő jelre</a>
         <button type="button" class="btn btn--secondary btn--block" id="share-btn">Megosztom az eredményt</button>
+        <a class="btn btn--ghost btn--block" id="dlResult" hidden download="kincsjel-eredmeny.png">Eredménykép letöltése</a>
       </div>
 
     </main>
@@ -161,7 +164,10 @@
   </div>
 
   <script type="module">
-    import { getPublishedHunt, getProgress, solvedCount, elapsedLabel, elapsedSeconds, submitResult, esc, applyThemeStyle, logEvent } from '../js/kincsjel.js';
+    import { getPublishedHunt, getProgress, solvedCount, elapsedLabel, elapsedSeconds, submitResult,
+             getLeaderboard, currentUser, slowestClue, computeBadges, recordPlayDay, esc, applyThemeStyle, logEvent } from '../js/kincsjel.js';
+    import { countUp, sparkBurst, resultCardImage } from '../js/ui.js';
+    import '../js/errlog.js';
 
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(location.search);
@@ -193,18 +199,53 @@
       $('statSolved').textContent = solved + ' / ' + (total || solved);
 
       if (final) {
+        recordPlayDay();
         logEvent('hunt_complete', { huntSlug: slug, detail: hunt ? hunt.title : null });
-        if (slug) {
-          const prog = getProgress(slug);
-          submitResult(slug, elapsedSeconds(slug), prog.hints || 0, prog.wrong || 0);
-        }
         $('celebrateBadge').textContent = 'PÁLYA TELJESÍTVE';
         $('celebrateTitle').textContent = 'Megtaláltad a kincset.';
         $('celebrateText').textContent = hunt
           ? `Teljesítetted a pályát: „${hunt.title}”. Az összes jelet megfejtetted — a fény és az árnyék utoljára állt egyensúlyban, a kincs útja teljes.`
           : 'Az összes jelet megfejtetted. A kincs útja teljes.';
         $('continueCta').textContent = 'Vissza a pályákhoz';
-        $('continueCta').href = '../index.html';
+        $('continueCta').href = '../palyak.html';
+
+        // #7 celebratory spark burst
+        setTimeout(() => sparkBurst(window.innerWidth / 2, window.innerHeight / 3, 26), 300);
+
+        // #34 rich result: score, rank, shareable image
+        if (slug) {
+          const prog = getProgress(slug);
+          const timeText = elapsedLabel(slug);
+          let score = await submitResult(slug, elapsedSeconds(slug), prog.hints || 0, prog.wrong || 0);
+          // #37 slowest clue
+          const slow = slowestClue(slug);
+          const slowLine = slow ? `<div class="result-compare">A legtöbb időt a(z) ${slow.pos}. jelnél töltötted (${Math.floor(slow.seconds / 60)}:${String(slow.seconds % 60).padStart(2, '0')}).</div>` : '';
+          // rank (if signed in and on the board)
+          let rank = null;
+          try {
+            const me = await currentUser();
+            const myName = me?.user_metadata?.display_name;
+            if (myName) { const rows = await getLeaderboard(slug, 500); const i = rows.findIndex((r) => r.player === myName); if (i >= 0) { rank = i + 1; if (score == null) score = rows[i].score; } }
+          } catch { /* offline */ }
+          // #46 badges earned
+          const earned = computeBadges().filter((b) => b.earned);
+          const badgeLine = earned.length ? `<div class="result-compare" style="margin-top:var(--space-2);">Jelvények: ${earned.map((b) => b.icon).join(' ')}</div>` : '';
+
+          $('finalResult').innerHTML = `<div class="result-card" style="margin-top:var(--space-4);">
+            <div class="result-card__score" id="scoreNum">0</div>
+            <div style="font-family:var(--font-mono);color:var(--ash);">pont</div>
+            ${rank ? `<div class="result-rank" style="margin-top:var(--space-2);">#${rank} a ranglistán</div>` : `<div class="result-compare" style="margin-top:var(--space-2);">Jelentkezz be, hogy felkerülj a ranglistára.</div>`}
+            <div class="result-compare" style="margin-top:var(--space-2);">⏱ ${timeText} · ${prog.hints || 0} segítség · ${prog.wrong || 0} hibás</div>
+            ${slowLine}${badgeLine}
+          </div>`;
+          if (score != null) countUp($('scoreNum'), score); else $('scoreNum').textContent = '—';
+
+          // shareable result image (#34)
+          try {
+            const dataUrl = resultCardImage({ title: hunt?.title, score: score ?? '', timeText, rank });
+            const dl = $('dlResult'); dl.href = dataUrl; dl.hidden = false;
+          } catch { /* canvas unsupported */ }
+        }
       } else {
         $('celebrateBadge').textContent = (pos ? pos + '. ' : '') + 'JEL MEGFEJTVE';
         $('celebrateTitle').textContent = 'Megtaláltad a jelet.';

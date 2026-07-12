@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/components.css">
   <link rel="stylesheet" href="styles/theme-styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
     .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
@@ -315,6 +317,8 @@
     <div class="admin-tabs" id="adminTabs" hidden>
       <button type="button" class="admin-tab is-active" id="tabHunts">Pályák</button>
       <button type="button" class="admin-tab" id="tabUsers">Felhasználók</button>
+      <button type="button" class="admin-tab" id="tabModeration">Moderáció</button>
+      <button type="button" class="admin-tab" id="tabAnalytics">Analitika</button>
     </div>
 
     <div class="admin-grid" id="adminGrid">
@@ -359,6 +363,15 @@
               <label class="field__label" for="fLng">Térkép — hosszúság (lng)</label>
               <input class="field__input" type="number" id="fLng" step="any" inputmode="decimal" placeholder="Pl. 19.0533">
             </div>
+            <div class="field" style="grid-column:1/-1;">
+              <label class="field__label">Koordináta kiválasztása térképről (#71)</label>
+              <div style="display:flex;gap:var(--space-2);margin-bottom:var(--space-2);">
+                <button type="button" class="btn btn--ghost" id="pickMapBtn">🗺️ Térkép megnyitása</button>
+                <button type="button" class="btn btn--ghost" id="myLocBtn">📍 Saját helyzetem</button>
+              </div>
+              <div id="pickMap" style="height:220px;border-radius:var(--radius-md);border:1px solid var(--signal-dim);overflow:hidden;display:none;"></div>
+              <p class="field__helper">Nyisd meg a térképet, és kattints a pálya helyére — a szélesség/hosszúság automatikusan kitöltődik.</p>
+            </div>
             <div class="field">
               <label class="field__label" for="fDifficulty">Nehézség</label>
               <select class="field__input" id="fDifficulty">
@@ -386,6 +399,11 @@
                 <span class="save-note" id="coverNote"></span>
               </div>
             </div>
+            <div id="coverDrop" style="margin-top:var(--space-2);padding:var(--space-3);border:1px dashed var(--signal-dim);border-radius:var(--radius-md);text-align:center;color:var(--ash);font-size:var(--text-sm);">Húzd ide a képet a feltöltéshez (a nagy képek automatikusan kisebbek lesznek).</div>
+            <div class="field" style="margin-top:var(--space-2);">
+              <label class="field__label" for="fCoverAlt">Kép leírása (alt-szöveg, #84)</label>
+              <input class="field__input" type="text" id="fCoverAlt" placeholder="Pl. Egy régi óratorony napnyugtakor" maxlength="140">
+            </div>
             <p class="field__helper">A pálya-választón, a profilban és a térkép buborékában jelenik meg. Mentsd el előbb a pályát, hogy képet tölthess fel.</p>
           </div>
           <div class="field">
@@ -410,6 +428,8 @@
           <div class="editor__actions">
             <button class="btn btn--primary" id="saveHuntBtn" type="submit">Pálya mentése</button>
             <button class="btn btn--ghost" id="publishBtn" type="button">Publikálás</button>
+            <button class="btn btn--secondary" id="previewHuntBtn" type="button">Előnézet játékos-nézetben</button>
+            <button class="btn btn--secondary" id="duplicateHuntBtn" type="button">Duplikálás</button>
             <button class="btn btn--danger" id="deleteHuntBtn" type="button">Pálya törlése</button>
             <span class="save-note" id="huntNote"></span>
           </div>
@@ -484,6 +504,26 @@
           </div>
           <ol class="activity-feed" id="activityFeed"></ol>
         </div>
+      </section>
+    </div>
+
+    <!-- #58 moderation queue -->
+    <div id="moderationPanel" hidden>
+      <section aria-labelledby="modTitle">
+        <h2 class="panel-title" id="modTitle">Jelentett hozzászólások</h2>
+        <div id="modList"><p class="empty-hint">Betöltés…</p></div>
+      </section>
+    </div>
+
+    <!-- #77 analytics dashboard -->
+    <div id="analyticsPanel" hidden>
+      <section aria-labelledby="anTitle">
+        <h2 class="panel-title" id="anTitle">Analitika (utolsó 30 nap)</h2>
+        <div class="profile-grid" id="anStats" style="margin-bottom:var(--space-6);"></div>
+        <h3 style="font-size:var(--text-lg);margin:0 0 var(--space-3);">Elakadási pontok — hol adják fel a játékosok</h3>
+        <div id="anFunnel"><p class="empty-hint">Betöltés…</p></div>
+        <h3 style="font-size:var(--text-lg);margin:var(--space-6) 0 var(--space-3);">Napi aktív játékosok</h3>
+        <div id="anDaily"><p class="empty-hint">Betöltés…</p></div>
       </section>
     </div>
   </main>
@@ -568,11 +608,13 @@
     </div>
   </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module">
     import { supabase, signIn, signUp, signOut, currentUser, isAdmin, esc, uploadCardMedia, uploadHuntCover,
              THEME_STYLES, THEME_CORNERS, THEME_FONTS, applyThemeStyle,
              listThemesAdmin, saveTheme, deleteTheme,
-             adminListUsers, adminUserActivity }
+             adminListUsers, adminUserActivity, adminActivityAnalytics, adminReportedComments }
       from './js/kincsjel.js';
     import { renderBlockStream } from './js/card-render.js';
 
@@ -646,17 +688,92 @@
       await initAdmin();
     }
 
-    /* ---------------- top-level tabs (Pályák / Felhasználók) ---------------- */
+    /* ---------------- top-level tabs (Pályák / Felhasználók / Moderáció / Analitika) ---------------- */
     function selectAdminTab(which) {
-      const isHunts = which === 'hunts';
-      $('tabHunts').classList.toggle('is-active', isHunts);
-      $('tabUsers').classList.toggle('is-active', !isHunts);
-      $('adminGrid').hidden = !isHunts;
-      $('usersPanel').hidden = isHunts;
-      if (!isHunts) loadUsers();
+      const tabs = { hunts: 'tabHunts', users: 'tabUsers', moderation: 'tabModeration', analytics: 'tabAnalytics' };
+      for (const [key, id] of Object.entries(tabs)) $(id).classList.toggle('is-active', key === which);
+      $('adminGrid').hidden = which !== 'hunts';
+      $('usersPanel').hidden = which !== 'users';
+      $('moderationPanel').hidden = which !== 'moderation';
+      $('analyticsPanel').hidden = which !== 'analytics';
+      if (which === 'users') loadUsers();
+      if (which === 'moderation') loadModeration();
+      if (which === 'analytics') loadAnalytics();
     }
     $('tabHunts').addEventListener('click', () => selectAdminTab('hunts'));
     $('tabUsers').addEventListener('click', () => selectAdminTab('users'));
+    $('tabModeration').addEventListener('click', () => selectAdminTab('moderation'));
+    $('tabAnalytics').addEventListener('click', () => selectAdminTab('analytics'));
+
+    /* ---------------- #58 moderation queue ---------------- */
+    async function loadModeration() {
+      const host = $('modList');
+      host.innerHTML = '<p class="empty-hint">Betöltés…</p>';
+      let reports = [];
+      try { reports = await adminReportedComments(); } catch (err) { host.innerHTML = '<p class="empty-hint">Nem sikerült betölteni.</p>'; return; }
+      if (!reports.length) { host.innerHTML = '<p class="empty-hint">Nincs jelentett hozzászólás. 🎉</p>'; return; }
+      // resolve the reported comment bodies (admin can read all comments)
+      const ids = [...new Set(reports.map((r) => r.meta?.comment_id).filter(Boolean))];
+      let bodies = {};
+      if (ids.length) {
+        try {
+          const { data } = await supabase.from('comments').select('id,hunt_slug,body,user_id').in('id', ids);
+          for (const c of data || []) bodies[c.id] = c;
+        } catch { /* ignore */ }
+      }
+      host.innerHTML = reports.map((r) => {
+        const cid = r.meta?.comment_id;
+        const c = bodies[cid];
+        return `<div class="card" style="margin-bottom:var(--space-3);">
+          <p style="font-family:var(--font-mono);font-size:var(--text-xs);color:var(--ash);margin:0 0 var(--space-2);">${new Date(r.created_at).toLocaleString('hu-HU')} · pálya: ${esc(r.hunt_slug || '—')}</p>
+          <p style="margin:0 0 var(--space-2);color:var(--parchment-soft);">${c ? esc(c.body) : '<em>A hozzászólás már nem elérhető (törölve).</em>'}</p>
+          ${r.detail ? `<p style="font-size:var(--text-sm);color:var(--ash);margin:0 0 var(--space-2);">Indok: ${esc(r.detail)}</p>` : ''}
+          ${c ? `<button class="btn btn--danger" data-modl-del="${cid}" type="button">Hozzászólás törlése</button>` : ''}
+        </div>`;
+      }).join('');
+      host.querySelectorAll('[data-modl-del]').forEach((b) => b.addEventListener('click', async () => {
+        if (!confirm('Törlöd ezt a hozzászólást?')) return;
+        try { await supabase.from('comments').delete().eq('id', Number(b.dataset.modlDel)); loadModeration(); }
+        catch (err) { alert('Hiba: ' + err.message); }
+      }));
+    }
+
+    /* ---------------- #77 analytics dashboard ---------------- */
+    async function loadAnalytics() {
+      let events = [];
+      try { events = await adminActivityAnalytics(30); } catch { $('anFunnel').innerHTML = '<p class="empty-hint">Nem sikerült betölteni.</p>'; return; }
+      const opens = events.filter((e) => e.type === 'hunt_open').length;
+      const completes = events.filter((e) => e.type === 'hunt_complete').length;
+      const activeUsers = new Set(events.map((e) => e.user_id)).size;
+      const rate = opens ? Math.round((completes / opens) * 100) : 0;
+      $('anStats').innerHTML = `
+        <div class="stat-cell"><div class="stat-cell__num">${activeUsers}</div><div class="stat-cell__lbl">Aktív játékos</div></div>
+        <div class="stat-cell"><div class="stat-cell__num">${opens}</div><div class="stat-cell__lbl">Indított futás</div></div>
+        <div class="stat-cell"><div class="stat-cell__num">${completes}</div><div class="stat-cell__lbl">Befejezett</div></div>
+        <div class="stat-cell"><div class="stat-cell__num">${rate}%</div><div class="stat-cell__lbl">Befejezési arány</div></div>`;
+
+      // funnel: where do players stop — last opened clue position per (user, hunt)
+      const lastPos = {};
+      for (const e of events) {
+        if (e.type !== 'clue_open' || e.clue_pos == null) continue;
+        const k = (e.user_id || '?') + '|' + (e.hunt_slug || '?');
+        if (!lastPos[k] || e.clue_pos > lastPos[k]) lastPos[k] = e.clue_pos;
+      }
+      const posCounts = {};
+      for (const k of Object.keys(lastPos)) { const p = lastPos[k]; posCounts[p] = (posCounts[p] || 0) + 1; }
+      const rows = Object.keys(posCounts).map(Number).sort((a, b) => a - b);
+      $('anFunnel').innerHTML = rows.length
+        ? rows.map((p) => `<div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-2);"><span style="font-family:var(--font-mono);width:4rem;color:var(--ash);">${p}. jel</span><span class="pbar" style="flex:1;"><span class="pbar__fill" style="width:${Math.min(100, posCounts[p] * 100 / Math.max(...Object.values(posCounts)))}%"></span></span><span style="font-family:var(--font-mono);color:var(--signal);">${posCounts[p]}</span></div>`).join('')
+        : '<p class="empty-hint">Nincs elég adat.</p>';
+
+      // daily active
+      const byDay = {};
+      for (const e of events) { const d = (e.created_at || '').slice(0, 10); if (!d) continue; (byDay[d] ||= new Set()).add(e.user_id); }
+      const days = Object.keys(byDay).sort();
+      $('anDaily').innerHTML = days.length
+        ? days.slice(-14).map((d) => `<div style="display:flex;gap:var(--space-3);margin-bottom:4px;"><span style="font-family:var(--font-mono);width:6rem;color:var(--ash);">${d.slice(5)}</span><span class="pbar" style="flex:1;"><span class="pbar__fill" style="width:${Math.min(100, byDay[d].size * 100 / Math.max(...days.map((x) => byDay[x].size)))}%"></span></span><span style="font-family:var(--font-mono);color:var(--signal);">${byDay[d].size}</span></div>`).join('')
+        : '<p class="empty-hint">Nincs elég adat.</p>';
+    }
 
     /* ---------------- admin data ---------------- */
     let themes = [];
@@ -695,6 +812,115 @@
       setCover(null);
       $('coverNote').textContent = '';
       if (currentHuntId) { try { await supabase.from('hunts').update({ cover_url: null }).eq('id', currentHuntId); loadHunts(); } catch (err) { /* non-critical */ } }
+    });
+
+    /* ---------------- #72 client-side image resize + drag & drop ---------------- */
+    function resizeImage(file, maxDim = 1600) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          if (width <= maxDim && height <= maxDim) { resolve(file); return; }
+          const scale = maxDim / Math.max(width, height);
+          const c = document.createElement('canvas');
+          c.width = Math.round(width * scale); c.height = Math.round(height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob((blob) => resolve(blob ? new File([blob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' }) : file), 'image/jpeg', 0.85);
+        };
+        img.onerror = () => resolve(file);
+        img.src = URL.createObjectURL(file);
+      });
+    }
+    async function uploadCover(file) {
+      if (!currentHuntId) { $('coverNote').textContent = 'Előbb mentsd el a pályát.'; $('coverNote').className = 'save-note err'; return; }
+      $('coverNote').textContent = 'Feldolgozás…'; $('coverNote').className = 'save-note';
+      try {
+        const resized = await resizeImage(file);
+        const url = await uploadHuntCover(currentHuntId, resized);
+        setCover(url);
+        await supabase.from('hunts').update({ cover_url: url }).eq('id', currentHuntId);
+        $('coverNote').textContent = 'Borítókép mentve.'; $('coverNote').className = 'save-note ok';
+        loadHunts();
+      } catch (err) { $('coverNote').textContent = 'Hiba: ' + err.message; $('coverNote').className = 'save-note err'; }
+    }
+    const coverDrop = $('coverDrop');
+    ['dragover', 'dragenter'].forEach((ev) => coverDrop.addEventListener(ev, (e) => { e.preventDefault(); coverDrop.style.borderColor = 'var(--signal)'; }));
+    ['dragleave', 'drop'].forEach((ev) => coverDrop.addEventListener(ev, () => { coverDrop.style.borderColor = 'var(--signal-dim)'; }));
+    coverDrop.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f && f.type.startsWith('image/')) uploadCover(f); });
+
+    /* #84 cover alt-text — persisted per hunt (localStorage) */
+    $('fCoverAlt').addEventListener('change', () => {
+      if (currentHuntId) { try { localStorage.setItem('kincsjel:coveralt:' + currentHuntId, $('fCoverAlt').value); } catch { /* quota */ } }
+    });
+
+    /* ---------------- #71 pick coordinates from a map ---------------- */
+    let pickMapObj = null, pickMarker = null;
+    function initPickMap() {
+      if (pickMapObj || typeof L === 'undefined') return;
+      const lat = parseFloat($('fLat').value) || 47.1625, lng = parseFloat($('fLng').value) || 19.5033;
+      pickMapObj = L.map('pickMap').setView([lat, lng], $('fLat').value ? 13 : 7);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 20 }).addTo(pickMapObj);
+      if ($('fLat').value) pickMarker = L.marker([lat, lng]).addTo(pickMapObj);
+      pickMapObj.on('click', (e) => {
+        $('fLat').value = e.latlng.lat.toFixed(6);
+        $('fLng').value = e.latlng.lng.toFixed(6);
+        if (pickMarker) pickMarker.setLatLng(e.latlng); else pickMarker = L.marker(e.latlng).addTo(pickMapObj);
+        markDirty();
+      });
+    }
+    $('pickMapBtn').addEventListener('click', () => {
+      const el = $('pickMap');
+      const showing = el.style.display !== 'none';
+      el.style.display = showing ? 'none' : 'block';
+      if (!showing) { initPickMap(); setTimeout(() => pickMapObj && pickMapObj.invalidateSize(), 60); }
+    });
+    $('myLocBtn').addEventListener('click', () => {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition((p) => {
+        $('fLat').value = p.coords.latitude.toFixed(6);
+        $('fLng').value = p.coords.longitude.toFixed(6);
+        markDirty();
+        if (pickMapObj) { pickMapObj.setView([p.coords.latitude, p.coords.longitude], 14); if (pickMarker) pickMarker.setLatLng([p.coords.latitude, p.coords.longitude]); else pickMarker = L.marker([p.coords.latitude, p.coords.longitude]).addTo(pickMapObj); }
+      });
+    });
+
+    /* ---------------- #76 unsaved-change guard ---------------- */
+    let formDirty = false;
+    function markDirty() { formDirty = true; }
+    function clearDirty() { formDirty = false; }
+    $('editorForm').addEventListener('input', markDirty);
+    $('editorForm').addEventListener('submit', () => clearDirty());
+    window.addEventListener('beforeunload', (e) => { if (formDirty) { e.preventDefault(); e.returnValue = ''; } });
+
+    /* ---------------- #75 preview in player view ---------------- */
+    $('previewHuntBtn').addEventListener('click', () => {
+      const slug = $('fSlug').value.trim();
+      if (!slug) { $('huntNote').textContent = 'Előbb adj meg egy azonosítót (slug).'; return; }
+      window.open('app/aktiv-vadaszat.html?hunt=' + encodeURIComponent(slug), '_blank');
+    });
+
+    /* ---------------- #74 duplicate hunt (+ its clues) ---------------- */
+    $('duplicateHuntBtn').addEventListener('click', async () => {
+      if (!currentHuntId) { $('huntNote').textContent = 'Előbb ments el egy pályát.'; return; }
+      if (!confirm('Létrehozzam ennek a pályának egy piszkozat-másolatát?')) return;
+      $('huntNote').textContent = 'Másolás…';
+      try {
+        const { data: orig } = await supabase.from('hunts').select('*').eq('id', currentHuntId).single();
+        const copy = { ...orig };
+        delete copy.id; delete copy.created_at; delete copy.updated_at;
+        copy.status = 'draft';
+        copy.title = (orig.title || 'Pálya') + ' (másolat)';
+        copy.slug = (orig.slug || 'palya') + '-masolat-' + Math.floor(Date.now() / 1000).toString(36);
+        const { data: created, error } = await supabase.from('hunts').insert(copy).select('id').single();
+        if (error) throw error;
+        // copy the clues
+        const { data: srcClues } = await supabase.from('clues').select('*').eq('hunt_id', currentHuntId).order('position');
+        for (const c of srcClues || []) { const nc = { ...c }; delete nc.id; delete nc.created_at; delete nc.updated_at; nc.hunt_id = created.id; await supabase.from('clues').insert(nc); }
+        $('huntNote').textContent = 'Másolat létrehozva (piszkozat).'; $('huntNote').className = 'save-note ok';
+        clearDirty();
+        await loadHunts();
+        openHunt(created.id);
+      } catch (err) { $('huntNote').textContent = 'Hiba: ' + err.message; $('huntNote').className = 'save-note err'; }
     });
 
     function themeBySlug(slug) { return themes.find((t) => t.slug === slug); }

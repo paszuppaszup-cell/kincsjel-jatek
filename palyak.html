@@ -39,21 +39,20 @@
     .theme-group__name { font-family: var(--font-display); font-size: var(--text-lg); color: var(--parchment); text-transform: var(--heading-transform); letter-spacing: var(--heading-tracking); }
 
     /* horizontal, swipeable rail of hunt cards within a theme */
-    .hunt-rail { display: flex; gap: var(--space-4); overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 0 var(--space-3); -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-    .hunt-rail::-webkit-scrollbar { height: 8px; }
-    .hunt-rail::-webkit-scrollbar-thumb { background: var(--signal-dim); border-radius: 999px; }
+    .hunt-rail { display: flex; gap: var(--space-4); overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 0 var(--space-3); -webkit-overflow-scrolling: touch; }
     .hunt-rail > .hunt-card { flex: 0 0 80%; max-width: 300px; scroll-snap-align: start; }
     @media (min-width: 640px) { .hunt-rail > .hunt-card { flex-basis: 300px; } }
 
     .hunt-card__cover { margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-4); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; }
     .hunt-card__cover img { width: 100%; height: 130px; object-fit: cover; display: block; }
-    .hunt-card__badges { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
+    .hunt-card__badges { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); align-items: center; }
     .rec-badge { display: inline-flex; align-items: center; padding: 0.25rem 0.6rem; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.03em; color: var(--void-deep); background: var(--signal); }
     .hunt-card__actions { display: flex; gap: var(--space-2); margin-top: auto; }
     .hunt-card__actions .btn { flex: 1; padding-left: 0.6rem; padding-right: 0.6rem; }
     .hunt-card__share { flex: 0 0 auto !important; font-size: var(--text-lg); line-height: 1; }
     .hunt-card__title { margin-bottom: var(--space-1); }
     .hunt-card__stars { display: block; margin: var(--space-1) 0; }
+    .hunt-card__metarow { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; margin: var(--space-1) 0; }
     .hunt-card .hunt-progress { margin: var(--space-2) 0; }
     .pd-special { margin-bottom: var(--space-5); }
     .pd-special .section-title { margin-bottom: var(--space-3); }
@@ -62,25 +61,13 @@
 
     .profile-map { width: 100%; height: 320px; border-radius: var(--radius-md); border: 1px solid var(--signal-dim); overflow: hidden; background: var(--void-deep); }
     .map-note { color: var(--ash); font-size: var(--text-xs); margin: var(--space-2) 0 0; }
-
-    /* leaflet pin + dark popup */
-    .kj-pin__dot { width: 16px; height: 16px; border-radius: 50%; background: var(--signal); border: 2px solid var(--void-deep); box-shadow: 0 0 0 3px var(--signal-dim), var(--glow-signal-soft); }
-    .leaflet-popup-content-wrapper { background: var(--void-raised); color: var(--parchment); border: 1px solid var(--signal-dim); border-radius: var(--radius-md); }
-    .leaflet-popup-tip { background: var(--void-raised); border: 1px solid var(--signal-dim); }
     .leaflet-popup-content { margin: var(--space-4); font-family: var(--font-body); }
-    .leaflet-container a.leaflet-popup-close-button { color: var(--ash); }
-    .kj-pop__cover { width: 100%; height: 96px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: var(--space-2); display: block; }
-    .kj-pop__title { font-family: var(--font-display); font-size: var(--text-lg); margin: 0 0 var(--space-1); color: var(--parchment); }
-    .kj-pop__meta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); margin: 0 0 var(--space-3); }
-    .kj-pop__actions { display: flex; gap: var(--space-2); }
-    .kj-pop__btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem 0.9rem; border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 600; text-decoration: none; background: var(--signal); color: var(--void-deep); }
-    .kj-pop__btn--ghost { background: transparent; color: var(--cipher); border: 1px solid var(--cipher-dim); }
     .leaflet-control-attribution { background: rgba(10,14,22,0.8); color: var(--ash); }
     .leaflet-control-attribution a { color: var(--cipher); }
-    .leaflet-bar a { background: var(--void-raised); color: var(--parchment); border-bottom-color: var(--signal-dim); }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main">Ugrás a tartalomra</a>
   <div class="screen">
 
     <svg class="visually-hidden-sprite" aria-hidden="true">
@@ -88,6 +75,7 @@
         <symbol id="icon-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M12 6.5 14 12 12 17.5 10 12Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></symbol>
         <symbol id="icon-map" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14l5.5-2 6 2 5.5-2V4l-5.5 2-6-2Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="1.6" fill="none"/></symbol>
         <symbol id="icon-trophy" viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M7 6H4.5v1.5A2.5 2.5 0 0 0 7 10M17 6h2.5v1.5A2.5 2.5 0 0 1 17 10M10 13.5V16h4v-2.5M8.5 20h7M12 16v4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="icon-profile" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.2" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5.5 19.5c1.2-3.4 4-5 6.5-5s5.3 1.6 6.5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
       </defs>
     </svg>
 
@@ -99,7 +87,9 @@
       </span>
     </header>
 
-    <main class="screen__body">
+    <div class="ptr" id="ptr" aria-hidden="true"><span class="ptr__spin"></span></div>
+
+    <main class="screen__body" id="main" tabindex="-1">
       <div class="user-strip" id="userStrip" hidden>
         <span>Üdv, <strong id="userName"></strong>!</span>
         <button class="linkbtn" id="editNameBtn" type="button">Felhasználónév módosítása</button>
@@ -107,16 +97,41 @@
           <input type="text" id="nameInput" maxlength="40" placeholder="Felhasználónév" autocomplete="nickname">
           <button class="btn btn--primary" id="saveNameBtn" type="button">Mentés</button>
         </span>
-        <span class="name-note" id="nameNote"></span>
+        <span class="name-note" id="nameNote" role="status" aria-live="polite"></span>
       </div>
 
       <div class="continue-bar" id="continueBar" hidden></div>
+
+      <div id="weeklyHost"></div>
 
       <div id="specialRows"></div>
 
       <section aria-labelledby="huntsTitle">
         <h2 class="section-title" id="huntsTitle">Pályák tematikák szerint</h2>
-        <div id="themeGroups">
+
+        <!-- #30 search -->
+        <div class="search-box">
+          <svg class="search-box__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input class="field__input search-box__input" id="searchInput" type="search" placeholder="Keresés cím, helyszín szerint…" aria-label="Keresés" enterkeyhint="search" autocapitalize="off">
+        </div>
+
+        <!-- #31 sort -->
+        <div class="list-controls">
+          <label class="field" style="flex-direction:row;align-items:center;gap:var(--space-2);">
+            <span class="field__label">Rendezés</span>
+            <select class="field__input" id="sortSelect" style="min-height:40px;">
+              <option value="newest">Ajánlott sorrend</option>
+              <option value="easiest">Legkönnyebb</option>
+              <option value="rating">Legjobbra értékelt</option>
+              <option value="nearest">Legközelebbi</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- #32 theme filter chips -->
+        <div class="chip-row" id="chipRow" role="tablist" aria-label="Tematika szűrő"></div>
+
+        <div id="themeGroups" aria-live="polite">
           <div class="hunt-rail" aria-hidden="true">
             <div class="skeleton skeleton-card" style="flex:0 0 80%;max-width:300px;"></div>
             <div class="skeleton skeleton-card" style="flex:0 0 80%;max-width:300px;"></div>
@@ -126,15 +141,21 @@
 
       <section aria-labelledby="mapTitle">
         <h2 class="section-title" id="mapTitle">Hol vannak a pályák</h2>
+        <div class="nearest-banner" id="nearestBanner" hidden></div>
         <div class="profile-map" id="profileMap"></div>
         <p class="map-note" id="mapNote"></p>
       </section>
+
+      <footer class="app-footer">
+        KINCSJEL — Éjjeli Jel · <a href="ujdonsagok.html">Újdonságok</a> · <a href="profilom.html">Beállítások</a>
+      </footer>
     </main>
 
     <nav class="tabbar" aria-label="Fő navigáció">
       <a class="tabbar__item" href="palyak.html" aria-current="page"><svg aria-hidden="true"><use href="#icon-compass"></use></svg>Pályák</a>
       <a class="tabbar__item" href="terkep.html"><svg aria-hidden="true"><use href="#icon-map"></use></svg>Térkép</a>
       <a class="tabbar__item" href="ranglista.html"><svg aria-hidden="true"><use href="#icon-trophy"></use></svg>Ranglista</a>
+      <a class="tabbar__item" href="profilom.html"><svg aria-hidden="true"><use href="#icon-profile"></use></svg>Profilom</a>
     </nav>
 
   </div>
@@ -144,12 +165,32 @@
   <script type="module">
     import { currentUser, signOut, setUsername, listThemes, listPublishedHunts, publicClueCounts,
              getProgress, solvedCount, isDone, lastActiveProgress, listRatingStats,
-             isFavorite, toggleFavorite, listFavorites, recentlyPlayedSlugs, applyThemeStyle, esc } from './js/kincsjel.js';
+             isFavorite, toggleFavorite, listFavorites, recentlyPlayedSlugs, applyThemeStyle, esc,
+             completionStats, getPosition, haversineKm, weeklyHunt, recordPlayDay, localCompletedSlugs } from './js/kincsjel.js';
     import { renderHuntMap } from './js/hunt-map.js';
-    import { toast, difficultyBadge, progressView, shareHunt, starDisplay } from './js/ui.js';
+    import { toast, difficultyBadge, progressView, shareHunt, starDisplay, haptic } from './js/ui.js';
+    import { cached } from './js/cache.js';
+    import './js/errlog.js';
 
     const $ = (id) => document.getElementById(id);
     let currentName = '';
+
+    // view state, mirrored to the URL for shareable deep links (#33)
+    const state = { q: '', theme: '', sort: 'newest' };
+    function readStateFromUrl() {
+      const p = new URLSearchParams(location.search);
+      state.q = p.get('q') || '';
+      state.theme = p.get('theme') || '';
+      state.sort = p.get('sort') || 'newest';
+    }
+    function writeStateToUrl() {
+      const p = new URLSearchParams();
+      if (state.q) p.set('q', state.q);
+      if (state.theme) p.set('theme', state.theme);
+      if (state.sort && state.sort !== 'newest') p.set('sort', state.sort);
+      const qs = p.toString();
+      history.replaceState(null, '', qs ? '?' + qs : location.pathname);
+    }
 
     function minutesLabel(m) {
       if (!m) return null;
@@ -158,8 +199,11 @@
     }
 
     const huntBySlug = new Map();
+    let allHunts = [], allThemes = [], cluecounts = {};
     let recommendedSlug = null;
     let ratingStats = {};
+    let finishers = {};
+    let distBySlug = {};
 
     function huntCard(h, count) {
       const total = count || 0;
@@ -173,14 +217,17 @@
       const stat = ratingStats[h.slug];
       const stars = stat ? `<span class="hunt-card__stars">${starDisplay(stat.avg, stat.count)}</span>` : '';
       const fav = isFavorite(h.slug);
-      return `<article class="hunt-card card card--raised">
+      const fin = finishers[h.slug] ? `<span class="completion-note">${finishers[h.slug]} teljesítette</span>` : '';
+      const dist = distBySlug[h.slug] != null ? `<span class="distance-chip">◎ ${distBySlug[h.slug]} km</span>` : '';
+      const recCls = h.slug === recommendedSlug ? ' hunt-card--rec' : '';
+      return `<article class="hunt-card card card--raised${recCls}">
         ${cover}
         <div class="hunt-card__badges">${difficultyBadge(h.difficulty)}${rec}
-          <button class="fav-btn ${fav ? 'is-on' : ''}" type="button" data-fav="${esc(h.slug)}" aria-label="Kedvenc" title="Kedvenc" style="margin-left:auto;">${fav ? '♥' : '♡'}</button>
+          <button class="fav-btn ${fav ? 'is-on' : ''}" type="button" data-fav="${esc(h.slug)}" aria-label="Kedvenc" aria-pressed="${fav}" title="Kedvenc" style="margin-left:auto;">${fav ? '♥' : '♡'}</button>
         </div>
         <h3 class="hunt-card__title"><a href="palya.html?hunt=${encodeURIComponent(h.slug)}" style="color:inherit;text-decoration:none;">${esc(h.title)}</a></h3>
         <p class="hunt-card__meta">${meta}</p>
-        ${stars}
+        <div class="hunt-card__metarow">${stars}${fin}${dist}</div>
         ${progressView(solved, total, done)}
         <p class="hunt-card__desc">${esc(h.summary || '')}</p>
         <div class="hunt-card__actions">
@@ -197,12 +244,33 @@
       }));
       root.querySelectorAll('[data-fav]').forEach((b) => b.addEventListener('click', () => {
         const on = toggleFavorite(b.dataset.fav);
+        haptic(12);
         toast(on ? 'Hozzáadva a kedvencekhez.' : 'Eltávolítva a kedvencekből.');
         rebuildSpecialRows();
         document.querySelectorAll(`[data-fav="${CSS.escape(b.dataset.fav)}"]`).forEach((el) => {
-          el.classList.toggle('is-on', on); el.textContent = on ? '♥' : '♡';
+          el.classList.toggle('is-on', on); el.textContent = on ? '♥' : '♡'; el.setAttribute('aria-pressed', String(on));
         });
       }));
+    }
+
+    // #18 add swipe-position dots under a rail with more than one card
+    function addRailDots(rail) {
+      const cards = rail.querySelectorAll('.hunt-card');
+      if (cards.length < 2) return;
+      const dots = document.createElement('div');
+      dots.className = 'rail-dots';
+      dots.innerHTML = Array.from(cards, (_, i) => `<span class="rail-dots__dot${i === 0 ? ' is-active' : ''}"></span>`).join('');
+      rail.after(dots);
+      let raf = 0;
+      rail.addEventListener('scroll', () => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          const w = cards[0].getBoundingClientRect().width + 16;
+          const idx = Math.min(cards.length - 1, Math.round(rail.scrollLeft / w));
+          dots.querySelectorAll('.rail-dots__dot').forEach((d, i) => d.classList.toggle('is-active', i === idx));
+        });
+      }, { passive: true });
     }
 
     // Easiest, then shortest published hunt → suggested starting point.
@@ -227,18 +295,51 @@
         <a class="btn btn--primary" href="app/aktiv-vadaszat.html?hunt=${encodeURIComponent(hunt.slug)}">Folytatom</a>`;
     }
 
-    function renderGroups(hunts, themes, counts) {
-      const wrap = $('themeGroups');
-      hunts.forEach((h) => huntBySlug.set(h.slug, h));
-      if (!hunts.length) { wrap.innerHTML = '<p class="rail-empty">Még nincs elérhető pálya — nézz vissza hamarosan.</p>'; return; }
+    // #48 weekly challenge banner
+    function renderWeekly(hunts) {
+      const h = weeklyHunt(hunts);
+      if (!h) return;
+      $('weeklyHost').innerHTML = `<a class="weekly" href="palya.html?hunt=${encodeURIComponent(h.slug)}" style="text-decoration:none;">
+        <span class="weekly__badge" aria-hidden="true">🏅</span>
+        <span style="flex:1;min-width:0;">
+          <span class="weekly__label">E heti kihívás · dupla XP</span>
+          <span style="display:block;font-family:var(--font-display);font-size:var(--text-lg);color:var(--parchment);">${esc(h.title)}</span>
+        </span>
+        <span class="btn btn--ghost" style="flex:none;">Irány</span>
+      </a>`;
+    }
 
+    // sort comparator per state.sort
+    function sorter() {
+      const rank = { 'Könnyű': 0, 'Közepes': 1, 'Nehéz': 2 };
+      if (state.sort === 'easiest') return (a, b) => (rank[a.difficulty] ?? 1) - (rank[b.difficulty] ?? 1) || (a.estimated_minutes || 999) - (b.estimated_minutes || 999);
+      if (state.sort === 'rating') return (a, b) => (ratingStats[b.slug]?.avg || 0) - (ratingStats[a.slug]?.avg || 0);
+      if (state.sort === 'nearest') return (a, b) => (distBySlug[a.slug] ?? 1e9) - (distBySlug[b.slug] ?? 1e9);
+      return (a, b) => (a.sort || 0) - (b.sort || 0);
+    }
+    function filterHunts() {
+      const q = state.q.trim().toLowerCase();
+      return allHunts.filter((h) => {
+        if (state.theme && (h.theme?.slug || '__none') !== state.theme) return false;
+        if (!q) return true;
+        return [h.title, h.summary, h.location_label].filter(Boolean).some((s) => s.toLowerCase().includes(q));
+      });
+    }
+
+    function renderGroups() {
+      const wrap = $('themeGroups');
+      const hunts = filterHunts().sort(sorter());
+      if (!hunts.length) {
+        wrap.innerHTML = '<p class="rail-empty">Nincs a szűrésnek megfelelő pálya. Próbálj más keresést vagy tematikát.</p>';
+        return;
+      }
       const groups = new Map();
       for (const h of hunts) {
         const key = h.theme?.slug || '__none';
         if (!groups.has(key)) groups.set(key, { theme: h.theme || null, hunts: [] });
         groups.get(key).hunts.push(h);
       }
-      const order = themes.map((t) => t.slug).filter((s) => groups.has(s));
+      const order = allThemes.map((t) => t.slug).filter((s) => groups.has(s));
       for (const key of groups.keys()) if (!order.includes(key)) order.push(key);
 
       wrap.innerHTML = '';
@@ -252,29 +353,41 @@
             <span class="theme-group__dot" aria-hidden="true"></span>
             <span class="theme-group__name">${esc(name)}</span>
           </div>
-          <div class="hunt-rail">${g.hunts.map((h) => huntCard(h, counts[h.id])).join('')}</div>`;
+          <div class="hunt-rail">${g.hunts.map((h) => huntCard(h, cluecounts[h.id])).join('')}</div>`;
         if (g.theme) applyThemeStyle(group, g.theme);
         wrap.appendChild(group);
       }
-
+      wrap.querySelectorAll('.hunt-rail').forEach(addRailDots);
       wireCardButtons(wrap);
     }
 
+    // #32 build the chip row from the themes actually present
+    function renderChips() {
+      const row = $('chipRow');
+      const present = new Set(allHunts.map((h) => h.theme?.slug || '__none'));
+      const chips = [{ slug: '', name: 'Összes' }, ...allThemes.filter((t) => present.has(t.slug))];
+      row.innerHTML = chips.map((c) =>
+        `<button class="theme-chip${state.theme === c.slug ? ' is-active' : ''}" type="button" role="tab" aria-selected="${state.theme === c.slug}" data-theme="${esc(c.slug)}">${esc(c.name)}</button>`).join('');
+      row.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
+        state.theme = b.dataset.theme; writeStateToUrl(); renderChips(); renderGroups();
+      }));
+    }
+
     // "Kedvenceid" + "Nemrég játszott" horizontal rails above the theme groups.
-    function railOf(slugs, counts) {
+    function railOf(slugs) {
       return `<div class="hunt-rail">${slugs.map((s) => {
-        const h = huntBySlug.get(s); return h ? huntCard(h, counts[h.id]) : '';
+        const h = huntBySlug.get(s); return h ? huntCard(h, cluecounts[h.id]) : '';
       }).join('')}</div>`;
     }
-    let cluecounts = {};
     function rebuildSpecialRows() {
       const host = $('specialRows');
       const favs = listFavorites().filter((s) => huntBySlug.has(s));
       const recent = recentlyPlayedSlugs(8).filter((s) => huntBySlug.has(s));
       let html = '';
-      if (favs.length) html += `<section class="pd-special"><h2 class="section-title">Kedvenceid</h2>${railOf(favs, cluecounts)}</section>`;
-      if (recent.length) html += `<section class="pd-special"><h2 class="section-title">Nemrég játszott</h2>${railOf(recent, cluecounts)}</section>`;
+      if (favs.length) html += `<section class="pd-special"><h2 class="section-title">Kedvenceid</h2>${railOf(favs)}</section>`;
+      if (recent.length) html += `<section class="pd-special"><h2 class="section-title">Nemrég játszott</h2>${railOf(recent)}</section>`;
       host.innerHTML = html;
+      host.querySelectorAll('.hunt-rail').forEach(addRailDots);
       wireCardButtons(host);
     }
 
@@ -303,7 +416,97 @@
       }
     });
 
+    /* ---- search + sort controls ---- */
+    let searchTimer = 0;
+    $('searchInput').addEventListener('input', (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => { state.q = e.target.value; writeStateToUrl(); renderGroups(); }, 180);
+    });
+    $('sortSelect').addEventListener('change', async (e) => {
+      state.sort = e.target.value; writeStateToUrl();
+      if (state.sort === 'nearest' && !Object.keys(distBySlug).length) await ensureDistances();
+      renderGroups();
+    });
+
+    // #66 compute distances from the player's position (lazy, on demand)
+    async function ensureDistances() {
+      const me = await getPosition();
+      if (!me) { toast('A helymeghatározás nem érhető el.', 'err'); return; }
+      distBySlug = {};
+      for (const h of allHunts) {
+        if (h.lat == null) continue;
+        const km = haversineKm(me, { lat: h.lat, lng: h.lng });
+        if (km != null) distBySlug[h.slug] = km < 10 ? km.toFixed(1) : Math.round(km);
+      }
+    }
+
+    /* ---- #17 pull-to-refresh ---- */
+    function setupPullToRefresh() {
+      const ptr = $('ptr');
+      let startY = 0, pulling = false;
+      window.addEventListener('touchstart', (e) => {
+        if (window.scrollY <= 0 && document.querySelector('.screen__body').scrollTop <= 0) { startY = e.touches[0].clientY; pulling = true; }
+      }, { passive: true });
+      window.addEventListener('touchmove', (e) => {
+        if (!pulling) return;
+        const dy = e.touches[0].clientY - startY;
+        if (dy > 0 && window.scrollY <= 0) ptr.classList.toggle('is-active', dy > 40);
+      }, { passive: true });
+      window.addEventListener('touchend', async () => {
+        if (!pulling) return; pulling = false;
+        if (ptr.classList.contains('is-active')) {
+          ptr.classList.add('is-spin');
+          try { await reload(); } finally { ptr.classList.remove('is-active', 'is-spin'); }
+        }
+      });
+    }
+
+    async function loadData() {
+      const [themes, hunts, counts] = await Promise.all([
+        cached('themes', 60000, listThemes),
+        cached('hunts', 60000, listPublishedHunts),
+        cached('cluecounts', 60000, publicClueCounts),
+      ]);
+      allThemes = themes; allHunts = hunts; cluecounts = counts;
+      huntBySlug.clear();
+      hunts.forEach((h) => huntBySlug.set(h.slug, h));
+      recommendedSlug = pickRecommended(hunts);
+      try { ratingStats = await listRatingStats(); } catch (err) { console.error(err); }
+      try { finishers = await completionStats(); } catch (err) { console.error(err); }
+    }
+
+    function renderAll() {
+      renderContinueBar(allHunts);
+      renderWeekly(allHunts);
+      renderChips();
+      renderGroups();
+      rebuildSpecialRows();
+      const { locatedCount, total } = renderHuntMap($('profileMap'), allHunts, {
+        completedSlugs: localCompletedSlugs(),
+        onNearest: (h, km) => {
+          const b = $('nearestBanner'); b.hidden = false;
+          b.innerHTML = `Legközelebbi: <strong style="color:var(--signal);">${esc(h.title)}</strong> — ${km < 10 ? km.toFixed(1) : Math.round(km)} km · <a href="palya.html?hunt=${encodeURIComponent(h.slug)}" style="color:var(--cipher);">Részletek</a>`;
+        },
+      });
+      const missing = total - locatedCount;
+      $('mapNote').textContent = locatedCount
+        ? (missing > 0 ? `${missing} pályához még nincs térképi helyszín.` : 'Koppints egy jelre a részletekért.')
+        : 'Egyetlen pályához sincs még térképi helyszín megadva.';
+    }
+
+    async function reload() {
+      // bust the session cache so a pull-to-refresh really re-fetches
+      try { sessionStorage.removeItem('kincsjel:cache:hunts'); sessionStorage.removeItem('kincsjel:cache:themes'); sessionStorage.removeItem('kincsjel:cache:cluecounts'); } catch { /* ignore */ }
+      await loadData();
+      renderAll();
+    }
+
     async function main() {
+      readStateFromUrl();
+      $('searchInput').value = state.q;
+      $('sortSelect').value = state.sort;
+      recordPlayDay();
+
       let user = null;
       try { user = await currentUser(); } catch (err) { console.error(err); }
       if (user) {
@@ -315,24 +518,12 @@
         $('loginLink').hidden = false;
       }
 
-      let themes = [], hunts = [], counts = {};
-      try {
-        [themes, hunts, counts] = await Promise.all([listThemes(), listPublishedHunts(), publicClueCounts()]);
-      } catch (err) { console.error(err); toast('A pályák betöltése nem sikerült.', 'err'); }
-      try { ratingStats = await listRatingStats(); } catch (err) { console.error(err); }
+      try { await loadData(); }
+      catch (err) { console.error(err); toast('A pályák betöltése nem sikerült.', 'err'); }
 
-      cluecounts = counts;
-      recommendedSlug = pickRecommended(hunts);
-      hunts.forEach((h) => huntBySlug.set(h.slug, h));
-      renderContinueBar(hunts);
-      renderGroups(hunts, themes, counts);
-      rebuildSpecialRows();
-
-      const { locatedCount, total } = renderHuntMap($('profileMap'), hunts);
-      const missing = total - locatedCount;
-      $('mapNote').textContent = locatedCount
-        ? (missing > 0 ? `${missing} pályához még nincs térképi helyszín.` : 'Koppints egy jelre a részletekért.')
-        : 'Egyetlen pályához sincs még térképi helyszín megadva.';
+      if (state.sort === 'nearest') await ensureDistances();
+      renderAll();
+      setupPullToRefresh();
     }
     main();
   </script>

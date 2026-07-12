@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profilom — KINCSJEL · Éjjeli Jel</title>
+  <meta name="description" content="Szinted, jelvényeid, sorozatod és beállításaid egy helyen.">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/theme-styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#0A0E16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="KINCSJEL">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    body { display: flex; justify-content: center; }
+    .screen { width: 100%; max-width: 560px; }
+    .prof-hero { display: flex; align-items: center; gap: var(--space-5); }
+    .prof-hero__meta { flex: 1; min-width: 0; }
+    .prof-name { font-family: var(--font-display); font-size: var(--text-2xl); margin: 0; }
+    .section-title { font-size: var(--text-lg); margin: var(--space-6) 0 var(--space-3); }
+    .seal-row { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+    .seal-wrap { text-align: center; }
+    .seal-wrap span.lbl { display: block; font-size: var(--text-xs); color: var(--ash); margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Ugrás a tartalomra</a>
+  <div class="screen">
+    <div id="hdr"></div>
+
+    <main class="screen__body" id="main" tabindex="-1">
+      <div class="prof-hero">
+        <div class="xp-ring" id="xpRing" role="img" aria-label="Szint">
+          <div class="xp-ring__inner"><span class="xp-ring__lvl" id="lvlNum">1</span><span class="xp-ring__cap">SZINT</span></div>
+        </div>
+        <div class="prof-hero__meta">
+          <h1 class="prof-name" id="profName">Kalandozó</h1>
+          <p style="margin:var(--space-1) 0;color:var(--parchment-soft);"><span class="level-chip" id="lvlChip"></span></p>
+          <p class="streak" id="streakLine"></p>
+        </div>
+      </div>
+
+      <div class="profile-grid" id="statGrid" style="margin-top:var(--space-5);"></div>
+
+      <div id="nemesisHost"></div>
+
+      <h2 class="section-title">Jelvények</h2>
+      <div class="badge-grid" id="badgeGrid"></div>
+
+      <h2 class="section-title">Tematika-pecsétek</h2>
+      <div class="seal-row" id="sealRow"><p style="color:var(--ash);font-size:var(--text-sm);">Betöltés…</p></div>
+
+      <h2 class="section-title">Fiók</h2>
+      <div id="accountHost"></div>
+
+      <h2 class="section-title">Megjelenés</h2>
+      <div class="pref-row">
+        <span>Mód</span>
+        <span class="seg" id="segMode">
+          <button data-mode="dark">Sötét</button><button data-mode="light">Világos</button><button data-mode="outdoor">Kültéri</button>
+        </span>
+      </div>
+      <div class="pref-row">
+        <span>Betűméret</span>
+        <span class="seg" id="segFont">
+          <button data-fs="sm">Kicsi</button><button data-fs="md">Normál</button><button data-fs="lg">Nagy</button>
+        </span>
+      </div>
+      <div class="pref-row">
+        <span>Nyelv / Language</span>
+        <span class="seg" id="segLang">
+          <button data-lang="hu">Magyar</button><button data-lang="en">English</button>
+        </span>
+      </div>
+
+      <div id="tabbar-mount"></div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { currentUser, signOut, setUsername, listThemes, listPublishedHunts,
+             localXp, computeLevel, computeBadges, computeStreak, localCompletedSlugs,
+             getLeaderboard, nemesisFor, esc } from './js/kincsjel.js';
+    import { mountHeader, mountTabbar } from './js/header.js';
+    import { countUp } from './js/ui.js';
+    import { getPrefs, setPref } from './js/prefs.js';
+    import { getLang, setLang } from './js/i18n.js';
+    import './js/errlog.js';
+
+    const $ = (id) => document.getElementById(id);
+
+    mountHeader($('hdr'), { title: 'Profilom', back: 'palyak.html' });
+    mountTabbar($('tabbar-mount'), 'profilom');
+
+    function renderPrefs() {
+      const p = getPrefs();
+      $('segMode').querySelectorAll('button').forEach((b) => b.classList.toggle('is-active', b.dataset.mode === p.mode));
+      $('segFont').querySelectorAll('button').forEach((b) => b.classList.toggle('is-active', b.dataset.fs === p.fontscale));
+      $('segLang').querySelectorAll('button').forEach((b) => b.classList.toggle('is-active', b.dataset.lang === getLang()));
+    }
+    $('segMode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setPref('mode', b.dataset.mode); renderPrefs(); } });
+    $('segFont').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setPref('fontscale', b.dataset.fs); renderPrefs(); } });
+    $('segLang').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setLang(b.dataset.lang); location.reload(); } });
+
+    function renderGamification() {
+      const xp = localXp();
+      const lvl = computeLevel(xp);
+      $('lvlNum').textContent = lvl.level;
+      $('xpRing').style.setProperty('--pct', lvl.pct);
+      $('lvlChip').textContent = lvl.name;
+      const streak = computeStreak();
+      $('streakLine').innerHTML = streak > 0 ? `<span class="streak__flame">🔥</span> ${streak} napos sorozat` : '';
+
+      const done = localCompletedSlugs();
+      $('statGrid').innerHTML = `
+        <div class="stat-cell"><div class="stat-cell__num" id="sDone">0</div><div class="stat-cell__lbl">Teljesített pálya</div></div>
+        <div class="stat-cell"><div class="stat-cell__num" id="sXp">0</div><div class="stat-cell__lbl">Összes XP</div></div>
+        <div class="stat-cell"><div class="stat-cell__num" id="sStreak">0</div><div class="stat-cell__lbl">Sorozat (nap)</div></div>`;
+      countUp($('sDone'), done.length);
+      countUp($('sXp'), xp);
+      countUp($('sStreak'), streak);
+
+      const badges = computeBadges();
+      $('badgeGrid').innerHTML = badges.map((b) =>
+        `<div class="achv ${b.earned ? 'is-earned' : ''}" title="${esc(b.name)}"><div class="achv__icon">${b.icon}</div><div class="achv__name">${esc(b.name)}</div></div>`).join('');
+    }
+
+    async function renderSeals() {
+      let themes = [], hunts = [];
+      try { [themes, hunts] = await Promise.all([listThemes(), listPublishedHunts()]); }
+      catch { $('sealRow').innerHTML = '<p style="color:var(--ash);">Nem sikerült betölteni.</p>'; return; }
+      const done = new Set(localCompletedSlugs());
+      const byTheme = new Map();
+      for (const h of hunts) { const k = h.theme?.slug || '__none'; (byTheme.get(k) || byTheme.set(k, []).get(k)).push(h); }
+      const rows = themes.filter((t) => byTheme.has(t.slug)).map((t) => {
+        const list = byTheme.get(t.slug);
+        const earned = list.length > 0 && list.every((h) => done.has(h.slug));
+        const initial = (t.name || '?').trim()[0] || '?';
+        return `<div class="seal-wrap"><span class="seal ${earned ? 'is-earned' : ''}" data-style="${esc(t.style_preset || 'jelzofeny')}">${esc(initial)}</span><span class="lbl">${esc(t.name)}</span></div>`;
+      });
+      $('sealRow').innerHTML = rows.length ? rows.join('') : '<p style="color:var(--ash);font-size:var(--text-sm);">Még nincs tematika.</p>';
+    }
+
+    async function renderAccount() {
+      const host = $('accountHost');
+      let user = null;
+      try { user = await currentUser(); } catch { /* offline */ }
+      if (!user) {
+        host.innerHTML = `<p style="color:var(--parchment-soft);">Nem vagy bejelentkezve. A jelvények és a sorozat ezen az eszközön gyűlnek — jelentkezz be, hogy a ranglistán is megjelenj.</p>
+          <a class="btn btn--primary" href="index.html" style="margin-top:var(--space-3);">Belépés / Regisztráció</a>`;
+        return;
+      }
+      const name = user.user_metadata?.display_name || 'Névtelen kalandozó';
+      $('profName').textContent = name;
+      host.innerHTML = `
+        <p style="color:var(--parchment-soft);">Bejelentkezve: <strong>${esc(user.email || '')}</strong></p>
+        <div style="display:flex;gap:var(--space-2);align-items:center;margin:var(--space-3) 0;">
+          <input class="field__input" id="nameInput" maxlength="40" placeholder="Felhasználónév" value="${esc(name === 'Névtelen kalandozó' ? '' : name)}" style="flex:1;">
+          <button class="btn btn--primary" id="saveName" type="button">Mentés</button>
+        </div>
+        <span class="field__helper" id="nameNote" role="status" aria-live="polite"></span>
+        <button class="btn btn--secondary" id="logout" type="button" style="margin-top:var(--space-3);">Kilépés</button>`;
+      $('saveName').addEventListener('click', async () => {
+        try { const v = await setUsername($('nameInput').value.trim()); $('profName').textContent = v || 'Névtelen kalandozó'; $('nameNote').textContent = 'Mentve.'; renderNemesis(v); }
+        catch (e) { $('nameNote').textContent = 'Hiba: ' + e.message; }
+      });
+      $('logout').addEventListener('click', async () => { await signOut(); location.reload(); });
+      renderNemesis(name);
+    }
+
+    async function renderNemesis(playerName) {
+      if (!playerName || playerName === 'Névtelen kalandozó') { $('nemesisHost').innerHTML = ''; return; }
+      try {
+        const rows = await getLeaderboard(null, 200);
+        const nem = nemesisFor(rows, playerName);
+        $('nemesisHost').innerHTML = nem
+          ? `<p class="nemesis" style="margin-top:var(--space-4);">Riválisod a ranglistán: <strong>${esc(nem.player)}</strong> — mindössze ${nem.gap} pont választ el tőle.</p>`
+          : '';
+      } catch { $('nemesisHost').innerHTML = ''; }
+    }
+
+    renderPrefs();
+    renderGamification();
+    renderSeals();
+    renderAccount();
+  </script>
+</body>
+</html>

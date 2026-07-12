@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Újdonságok — KINCSJEL · Éjjeli Jel</title>
+  <meta name="description" content="Mi változott a KINCSJEL-ben — verziók és fejlesztések.">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/theme-styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0A0E16">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    body { display: flex; justify-content: center; }
+    .screen { width: 100%; max-width: 560px; }
+    .ver { border-left: 2px solid var(--signal-dim); padding: 0 0 var(--space-5) var(--space-5); position: relative; }
+    .ver::before { content: ""; position: absolute; left: -6px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--signal); }
+    .ver h2 { font-size: var(--text-lg); }
+    .ver time { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--cipher); }
+    .ver ul { color: var(--parchment-soft); font-size: var(--text-sm); padding-left: var(--space-5); }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <div id="hdr"></div>
+    <main class="screen__body" id="main" tabindex="-1">
+      <div class="ver">
+        <time>2026 · v1.2</time>
+        <h2>Nagy élmény-frissítés</h2>
+        <ul>
+          <li>Kereső, rendezés és tematika-szűrő a pályáknál</li>
+          <li>Profil szintekkel, jelvényekkel és sorozattal</li>
+          <li>Világos / kültéri mód és betűméret-beállítás</li>
+          <li>Térkép: útvonaltervezés, helymeghatározás, legközelebbi pálya</li>
+          <li>Közösség: reakciók, válaszok, spoiler-címkék</li>
+        </ul>
+      </div>
+      <div class="ver">
+        <time>2026 · v1.1</time>
+        <h2>Közösség és ranglista</h2>
+        <ul>
+          <li>Pálya-ranglisták idő és pontszám alapján</li>
+          <li>Kommentek és értékelések pályánként</li>
+          <li>Telepíthető alkalmazás (PWA) és offline mód</li>
+        </ul>
+      </div>
+      <div class="ver">
+        <time>2026 · v1.0</time>
+        <h2>Első kiadás</h2>
+        <ul>
+          <li>Tematikus kincskereső pályák saját design-rendszerrel</li>
+          <li>Ingyenes böngészős játék, letöltés nélkül</li>
+        </ul>
+      </div>
+      <div id="tabbar-mount"></div>
+    </main>
+  </div>
+  <script type="module">
+    import { mountHeader, mountTabbar } from './js/header.js';
+    mountHeader(document.getElementById('hdr'), { title: 'Újdonságok', back: 'palyak.html' });
+    mountTabbar(document.getElementById('tabbar-mount'), '');
+  </script>
+</body>
+</html>

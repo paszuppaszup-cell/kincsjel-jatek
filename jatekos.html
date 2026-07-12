@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Játékos — KINCSJEL · Éjjeli Jel</title>
+  <meta name="description" content="Egy játékos nyilvános profilja: teljesített pályák és eredmények.">
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/theme-styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0A0E16">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    body { display: flex; justify-content: center; }
+    .screen { width: 100%; max-width: 560px; }
+    .section-title { font-size: var(--text-lg); margin: var(--space-6) 0 var(--space-3); }
+    .lb-table { width: 100%; border-collapse: collapse; }
+    .lb-table th, .lb-table td { text-align: left; padding: var(--space-2); border-bottom: 1px solid var(--signal-dim); font-size: var(--text-sm); }
+    .lb-table th { font-family: var(--font-mono); font-size: var(--text-xs); text-transform: uppercase; color: var(--ash); }
+    .lb-num { font-family: var(--font-mono); text-align: right; }
+    .lb-score { color: var(--signal); font-weight: 600; }
+    .empty { color: var(--ash); font-size: var(--text-sm); }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <div id="hdr"></div>
+    <main class="screen__body" id="main" tabindex="-1">
+      <div class="pubprofile">
+        <div class="pubprofile__avatar" id="avatar">?</div>
+        <div>
+          <h1 style="margin:0;font-size:var(--text-2xl);" id="pname">Játékos</h1>
+          <p class="streak" id="pstats" style="color:var(--parchment-soft);"></p>
+        </div>
+      </div>
+
+      <div class="profile-grid" id="statGrid" style="margin-top:var(--space-5);"></div>
+
+      <h2 class="section-title">Teljesített pályák</h2>
+      <div id="hunts"><p class="empty">Betöltés…</p></div>
+
+      <div id="tabbar-mount"></div>
+    </main>
+  </div>
+  <script type="module">
+    import { getLeaderboard, esc } from './js/kincsjel.js';
+    import { mountHeader, mountTabbar } from './js/header.js';
+    import { countUp } from './js/ui.js';
+    import './js/errlog.js';
+
+    const $ = (id) => document.getElementById(id);
+    const name = new URLSearchParams(location.search).get('u') || '';
+    mountHeader($('hdr'), { title: 'Játékos', back: 'ranglista.html' });
+    mountTabbar($('tabbar-mount'), '');
+
+    function fmtTime(s) { if (s == null) return '—'; const m = Math.floor(s / 60), sec = s % 60, pad = (n) => String(n).padStart(2, '0'); const h = Math.floor(m / 60); return (h > 0 ? h + ':' + pad(m % 60) : m) + ':' + pad(sec); }
+
+    async function main() {
+      if (!name) { $('pname').textContent = 'Ismeretlen játékos'; $('hunts').innerHTML = ''; return; }
+      $('pname').textContent = name;
+      $('avatar').textContent = (name.trim()[0] || '?').toUpperCase();
+      document.title = name + ' — KINCSJEL';
+      let rows = [];
+      try { rows = await getLeaderboard(null, 500); } catch { $('hunts').innerHTML = '<p class="empty">Nem sikerült betölteni.</p>'; return; }
+      const mine = rows.filter((r) => r.player === name);
+      const total = mine.reduce((s, r) => s + (r.score || 0), 0);
+      $('statGrid').innerHTML = `
+        <div class="stat-cell"><div class="stat-cell__num" id="sHunts">0</div><div class="stat-cell__lbl">Teljesített</div></div>
+        <div class="stat-cell"><div class="stat-cell__num" id="sScore">0</div><div class="stat-cell__lbl">Összpont</div></div>`;
+      countUp($('sHunts'), mine.length);
+      countUp($('sScore'), total);
+      $('hunts').innerHTML = mine.length
+        ? `<table class="lb-table"><thead><tr><th>Pálya</th><th class="lb-num">Idő</th><th class="lb-num">Pont</th></tr></thead><tbody>${
+            mine.sort((a, b) => b.score - a.score).map((r) => `<tr><td><a href="palya.html?hunt=${encodeURIComponent(r.hunt_slug)}" style="color:var(--parchment);">${esc(r.hunt_title || r.hunt_slug)}</a></td><td class="lb-num">${fmtTime(r.elapsed_seconds)}</td><td class="lb-num lb-score">${r.score}</td></tr>`).join('')
+          }</tbody></table>`
+        : '<p class="empty">Ez a játékos még nem teljesített pályát bejelentkezve.</p>';
+    }
+    main();
+  </script>
+</body>
+</html>

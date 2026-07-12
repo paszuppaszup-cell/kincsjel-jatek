@@ -147,7 +147,7 @@
       </section>
 
       <footer class="app-footer">
-        KINCSJEL — Éjjeli Jel · <a href="ujdonsagok.html">Újdonságok</a> · <a href="profilom.html">Beállítások</a>
+        KINCSJEL — Éjjeli Jel · <a href="ujdonsagok.html">Újdonságok</a> · <a href="bekuldes.html">Pálya beküldése</a> · <a href="profilom.html">Beállítások</a>
       </footer>
     </main>
 
@@ -168,7 +168,7 @@
              isFavorite, toggleFavorite, listFavorites, recentlyPlayedSlugs, applyThemeStyle, esc,
              completionStats, getPosition, haversineKm, weeklyHunt, recordPlayDay, localCompletedSlugs } from './js/kincsjel.js';
     import { renderHuntMap } from './js/hunt-map.js';
-    import { toast, difficultyBadge, progressView, shareHunt, starDisplay, haptic } from './js/ui.js';
+    import { toast, difficultyBadge, progressView, shareHunt, starDisplay, haptic, thumb } from './js/ui.js';
     import { cached } from './js/cache.js';
     import './js/errlog.js';
 
@@ -212,7 +212,7 @@
       const started = !!getProgress(h.slug).startedAt;
       const play = done ? 'Újra' : (started ? 'Folytatom' : 'Játék');
       const meta = [h.location_label, minutesLabel(h.estimated_minutes), total ? total + ' jel' : null].filter(Boolean).map(esc).join(' · ');
-      const cover = h.cover_url ? `<a class="hunt-card__cover" href="palya.html?hunt=${encodeURIComponent(h.slug)}"><img src="${esc(h.cover_url)}" alt="" loading="lazy"></a>` : '';
+      const cover = h.cover_url ? `<a class="hunt-card__cover" href="palya.html?hunt=${encodeURIComponent(h.slug)}"><img src="${esc(thumb(h.cover_url, 600))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(h.cover_url)}'"></a>` : '';
       const rec = h.slug === recommendedSlug ? '<span class="rec-badge">★ Ajánlott kezdés</span>' : '';
       const stat = ratingStats[h.slug];
       const stars = stat ? `<span class="hunt-card__stars">${starDisplay(stat.avg, stat.count)}</span>` : '';
@@ -481,6 +481,13 @@
       renderChips();
       renderGroups();
       rebuildSpecialRows();
+      renderMapWhenVisible();
+    }
+
+    // #88 defer the (expensive) map render until its section scrolls near view
+    let mapDrawn = false;
+    function drawMap() {
+      if (mapDrawn) return; mapDrawn = true;
       const { locatedCount, total } = renderHuntMap($('profileMap'), allHunts, {
         completedSlugs: localCompletedSlugs(),
         onNearest: (h, km) => {
@@ -493,11 +500,20 @@
         ? (missing > 0 ? `${missing} pályához még nincs térképi helyszín.` : 'Koppints egy jelre a részletekért.')
         : 'Egyetlen pályához sincs még térképi helyszín megadva.';
     }
+    function renderMapWhenVisible() {
+      const el = $('profileMap');
+      if (!('IntersectionObserver' in window)) { drawMap(); return; }
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { io.disconnect(); drawMap(); }
+      }, { rootMargin: '200px' });
+      io.observe(el);
+    }
 
     async function reload() {
       // bust the session cache so a pull-to-refresh really re-fetches
       try { sessionStorage.removeItem('kincsjel:cache:hunts'); sessionStorage.removeItem('kincsjel:cache:themes'); sessionStorage.removeItem('kincsjel:cache:cluecounts'); } catch { /* ignore */ }
       await loadData();
+      mapDrawn = false;
       renderAll();
     }
 

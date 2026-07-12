@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pálya — KINCSJEL · Éjjeli Jel</title>
   <meta name="description" content="Egy pálya részletei: leírás, térkép, értékelés, ranglista és hozzászólások.">
+  <!-- #95 per-hunt Open Graph, filled in by the script from the hunt's data -->
+  <meta property="og:title" id="ogTitle" content="KINCSJEL — Éjjeli Jel">
+  <meta property="og:description" id="ogDesc" content="Kültéri kincskereső pálya a KINCSJEL-ben.">
+  <meta property="og:image" id="ogImg" content="">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="hu_HU">
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/components.css">
   <link rel="stylesheet" href="styles/theme-styles.css">
@@ -220,6 +226,10 @@
       if (!hunt) { $('title').textContent = 'Ez a pálya nem található.'; return; }
 
       document.title = hunt.title + ' — KINCSJEL';
+      // #95 fill Open Graph tags from the hunt so a shared link previews nicely
+      $('ogTitle').setAttribute('content', hunt.title + ' — KINCSJEL');
+      if (hunt.summary) $('ogDesc').setAttribute('content', hunt.summary);
+      if (hunt.cover_url) $('ogImg').setAttribute('content', hunt.cover_url);
       applyThemeStyle(document.querySelector('.screen'), hunt.theme);
 
       if (hunt.cover_url) {

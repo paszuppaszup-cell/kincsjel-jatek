@@ -87,6 +87,21 @@ export function haptic(ms = 10) {
   try { if (navigator.vibrate) navigator.vibrate(ms); } catch { /* unsupported */ }
 }
 
+/* ---------- #87 responsive thumbnail via Supabase image transform ---------- */
+// Rewrites a public storage URL to the on-the-fly render endpoint at a target
+// width. If image transforms aren't enabled, callers should keep the original
+// as an onerror fallback (see the card markup). Non-storage URLs pass through.
+export function thumb(url, width = 400) {
+  if (!url) return url;
+  try {
+    if (url.includes('/storage/v1/object/public/')) {
+      const base = url.split('?')[0].replace('/storage/v1/object/public/', '/storage/v1/render/image/public/');
+      return base + `?width=${width}&quality=70&resize=cover`;
+    }
+  } catch { /* fall through */ }
+  return url;
+}
+
 /* ---------- #7 spark burst (celebratory micro-animation) ---------- */
 export function sparkBurst(x, y, count = 14) {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

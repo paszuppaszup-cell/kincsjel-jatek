@@ -212,7 +212,10 @@
       const started = !!getProgress(h.slug).startedAt;
       const play = done ? 'Újra' : (started ? 'Folytatom' : 'Játék');
       const meta = [h.location_label, minutesLabel(h.estimated_minutes), total ? total + ' jel' : null].filter(Boolean).map(esc).join(' · ');
-      const cover = h.cover_url ? `<a class="hunt-card__cover" href="palya.html?hunt=${encodeURIComponent(h.slug)}"><img src="${esc(thumb(h.cover_url, 600))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(h.cover_url)}'"></a>` : '';
+      const initial = esc((h.title || '?').trim()[0] || '?');
+      const cover = h.cover_url
+        ? `<a class="hunt-card__cover" href="palya.html?hunt=${encodeURIComponent(h.slug)}"><img src="${esc(thumb(h.cover_url, 600))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(h.cover_url)}'"></a>`
+        : `<a class="hunt-card__cover" href="palya.html?hunt=${encodeURIComponent(h.slug)}" aria-hidden="true"><span class="cover-mono">${initial}</span></a>`;
       const rec = h.slug === recommendedSlug ? '<span class="rec-badge">★ Ajánlott kezdés</span>' : '';
       const stat = ratingStats[h.slug];
       const stars = stat ? `<span class="hunt-card__stars">${starDisplay(stat.avg, stat.count)}</span>` : '';

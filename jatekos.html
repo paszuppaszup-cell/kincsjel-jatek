@@ -52,7 +52,10 @@
 
     const $ = (id) => document.getElementById(id);
     const name = new URLSearchParams(location.search).get('u') || '';
-    mountHeader($('hdr'), { title: 'Játékos', back: 'ranglista.html' });
+    mountHeader($('hdr'), {
+      title: 'Játékos', back: 'ranglista.html',
+      breadcrumb: [{ label: 'Ranglista', href: 'ranglista.html' }, { label: name || 'Játékos' }],
+    });
     mountTabbar($('tabbar-mount'), '');
 
     function fmtTime(s) { if (s == null) return '—'; const m = Math.floor(s / 60), sec = s % 60, pad = (n) => String(n).padStart(2, '0'); const h = Math.floor(m / 60); return (h > 0 ? h + ':' + pad(m % 60) : m) + ':' + pad(sec); }

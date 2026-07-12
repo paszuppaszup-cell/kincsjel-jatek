@@ -826,3 +826,25 @@
 
 /* nearest-hunt banner surfaced by the locate control (#65) */
 .nearest-banner { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--cipher-dim); border-radius: var(--radius-md); color: var(--parchment); font-size: var(--text-sm); }
+
+/* #6 generated monogram cover for hunts without an uploaded image — inherits
+   the theme group's accent so it stays on-theme */
+.cover-mono {
+  display: grid; place-items: center; height: 130px;
+  font-family: var(--font-display); font-size: 3rem; color: var(--signal);
+  background:
+    radial-gradient(120% 120% at 30% 0%, var(--signal-faint), transparent 60%),
+    linear-gradient(135deg, var(--void-raised), var(--void-deep));
+  border-bottom: 1px solid var(--signal-dim);
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+
+/* #23 landscape phones — reclaim vertical space so play screens stay usable */
+@media (orientation: landscape) and (max-height: 540px) {
+  .screen__body { padding-top: var(--space-2); gap: var(--space-4); }
+  .hero { padding-top: var(--space-4); padding-bottom: var(--space-5); }
+  .tabbar { padding-top: 2px; padding-bottom: max(2px, env(safe-area-inset-bottom)); }
+  .tabbar__item { font-size: 0.6rem; }
+  .tabbar__item svg { width: 18px; height: 18px; }
+  .device__screen { min-height: 380px; }
+}

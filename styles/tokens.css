@@ -147,6 +147,10 @@
   }
 }
 
+/* #8 cross-document View Transitions — smooth fade between pages in supporting
+   browsers (Chrome 126+); silently ignored elsewhere. */
+@view-transition { navigation: auto; }
+
 * { box-sizing: border-box; }
 
 html {

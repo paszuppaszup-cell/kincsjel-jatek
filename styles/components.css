@@ -805,3 +805,24 @@
 .seg { display: inline-flex; border: 1px solid var(--signal-dim); border-radius: var(--radius-pill); overflow: hidden; }
 .seg button { border: none; background: transparent; color: var(--ash); padding: 0.4rem 0.9rem; font-size: var(--text-sm); cursor: pointer; min-height: var(--tap-min); }
 .seg button.is-active { background: var(--signal); color: var(--void-deep); }
+
+/* ---------- shared Leaflet map styling (#63/#64/#67 pins + popups) ---------- */
+.kj-pin { position: relative; }
+.kj-pin__dot { width: 16px; height: 16px; border-radius: 50%; background: var(--signal); border: 2px solid var(--void-deep); display: grid; place-items: center; }
+.kj-pin__check { font-size: 9px; color: var(--void-deep); font-weight: 700; }
+.kj-pop__cover { width: 100%; height: 96px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: var(--space-2); display: block; }
+.kj-pop__title { font-family: var(--font-display); font-size: var(--text-lg); margin: 0 0 var(--space-1); color: var(--parchment); }
+.kj-pop__done { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--success); }
+.kj-pop__meta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ash); margin: 0 0 var(--space-3); }
+.kj-pop__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.kj-pop__btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.45rem 0.8rem; border-radius: var(--radius-sm); font-size: var(--text-xs); font-weight: 600; text-decoration: none; background: var(--signal); color: var(--void-deep); }
+.kj-pop__btn--ghost { background: transparent; color: var(--cipher); border: 1px solid var(--cipher-dim); }
+.leaflet-popup-content-wrapper { background: var(--void-raised); color: var(--parchment); border: 1px solid var(--signal-dim); border-radius: var(--radius-md); }
+.leaflet-popup-tip { background: var(--void-raised); border: 1px solid var(--signal-dim); }
+.leaflet-container a.leaflet-popup-close-button { color: var(--ash); }
+.leaflet-bar a { background: var(--void-raised); color: var(--parchment); border-bottom-color: var(--signal-dim); }
+.marker-cluster { background: var(--signal-faint); }
+.marker-cluster div { background: var(--signal); color: var(--void-deep); font-family: var(--font-mono); font-weight: 700; }
+
+/* nearest-hunt banner surfaced by the locate control (#65) */
+.nearest-banner { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--cipher-dim); border-radius: var(--radius-md); color: var(--parchment); font-size: var(--text-sm); }

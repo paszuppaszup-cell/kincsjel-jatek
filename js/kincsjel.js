@@ -555,6 +555,261 @@ export async function uploadHuntCover(huntId, file) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Geo helpers (#65 nearest, #66 distance)                             */
+/* ------------------------------------------------------------------ */
+
+// Great-circle distance in km between two {lat,lng} points.
+export function haversineKm(a, b) {
+  if (!a || !b || a.lat == null || b.lat == null) return null;
+  const R = 6371, toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat), dLng = toRad(b.lng - a.lng);
+  const s = Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+}
+// Resolves the browser geolocation once (or null on denial/timeout).
+export function getPosition() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+    );
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Gamification — derived client-side from local progress + results     */
+/* (#46 badges, #47 XP/levels, #49 streak, #48 weekly, #52 nemesis,     */
+/*  #53 theme seals)                                                    */
+/* ------------------------------------------------------------------ */
+
+// Every hunt slug the player has finished on this device.
+export function localCompletedSlugs() {
+  const out = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k || k.indexOf('kincsjel:progress:') !== 0) continue;
+    let p; try { p = JSON.parse(localStorage.getItem(k)); } catch { continue; }
+    if (p && p.done) out.push(k.slice('kincsjel:progress:'.length));
+  }
+  return out;
+}
+
+// A local XP total: 60 per solved clue across all hunts, +200 per finished hunt.
+export function localXp() {
+  let xp = 0;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k || k.indexOf('kincsjel:progress:') !== 0) continue;
+    let p; try { p = JSON.parse(localStorage.getItem(k)); } catch { continue; }
+    if (!p) continue;
+    xp += (p.solved?.length || 0) * 60 + (p.done ? 200 : 0);
+  }
+  return xp;
+}
+
+export const LEVELS = [
+  { min: 0, name: 'Kezdő nyomolvasó' },
+  { min: 300, name: 'Ösvényjáró' },
+  { min: 800, name: 'Jelfejtő' },
+  { min: 1600, name: 'Éjjeli vadász' },
+  { min: 3000, name: 'Jelmester' },
+  { min: 5000, name: 'Nagymester' },
+];
+export function computeLevel(xp) {
+  let idx = 0;
+  for (let i = 0; i < LEVELS.length; i++) if (xp >= LEVELS[i].min) idx = i;
+  const cur = LEVELS[idx], next = LEVELS[idx + 1] || null;
+  const span = next ? next.min - cur.min : 1;
+  const into = xp - cur.min;
+  const pct = next ? Math.min(100, Math.round((into / span) * 100)) : 100;
+  return { level: idx + 1, name: cur.name, xp, next, pct };
+}
+
+// Records that the player was active today; maintains a consecutive-day streak.
+export function recordPlayDay() {
+  const KEY = 'kincsjel:playdays';
+  const today = new Date().toISOString().slice(0, 10);
+  let days = [];
+  try { days = JSON.parse(localStorage.getItem(KEY)) || []; } catch { days = []; }
+  if (!days.includes(today)) { days.push(today); days = days.slice(-400); localStorage.setItem(KEY, JSON.stringify(days)); }
+  return computeStreak();
+}
+export function computeStreak() {
+  const KEY = 'kincsjel:playdays';
+  let days = [];
+  try { days = JSON.parse(localStorage.getItem(KEY)) || []; } catch { days = []; }
+  const set = new Set(days);
+  let streak = 0;
+  const d = new Date();
+  for (;;) {
+    const iso = d.toISOString().slice(0, 10);
+    if (set.has(iso)) { streak++; d.setDate(d.getDate() - 1); }
+    else if (streak === 0 && iso === new Date().toISOString().slice(0, 10)) { d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  return streak;
+}
+
+// Badge catalogue + which ones the current local state has earned (#46).
+export function computeBadges() {
+  const done = localCompletedSlugs();
+  let flawless = false, owl = false, fast = false;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k || k.indexOf('kincsjel:progress:') !== 0) continue;
+    let p; try { p = JSON.parse(localStorage.getItem(k)); } catch { continue; }
+    if (!p || !p.done) continue;
+    if ((p.wrong || 0) === 0 && (p.hints || 0) === 0) flawless = true;
+    const hr = new Date(p.startedAt).getHours();
+    if (hr >= 22 || hr < 5) owl = true;
+  }
+  const streak = computeStreak();
+  return [
+    { slug: 'first', icon: '🧭', name: 'Első jel', earned: done.length >= 1 },
+    { slug: 'three', icon: '🗺️', name: 'Három ösvény', earned: done.length >= 3 },
+    { slug: 'flawless', icon: '💎', name: 'Hibátlan', earned: flawless },
+    { slug: 'owl', icon: '🦉', name: 'Éjjeli bagoly', earned: owl },
+    { slug: 'streak', icon: '🔥', name: '3 napos sorozat', earned: streak >= 3 },
+    { slug: 'fast', icon: '⚡', name: 'Villám', earned: fast },
+  ];
+}
+
+// #48 deterministic weekly-challenge pick — rotates by ISO week, stable within a week.
+export function isoWeek(date = new Date()) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+}
+export function weeklyHunt(hunts) {
+  if (!hunts || !hunts.length) return null;
+  return hunts[isoWeek() % hunts.length];
+}
+
+// #52 nemesis — the leaderboard row one place above the given player.
+export function nemesisFor(rows, playerName) {
+  const i = (rows || []).findIndex((r) => r.player === playerName);
+  if (i > 0) return { player: rows[i - 1].player, gap: rows[i - 1].score - rows[i].score };
+  return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Community extras — replies, reactions, reports (#54, #56, #58)       */
+/* Built on the EXISTING schema (comments, activity_events, leaderboard) */
+/* so they work without a new migration.                                */
+/* ------------------------------------------------------------------ */
+
+// Replies (#56) are encoded in comments.body with an invisible marker so no
+// parent_id column is required: "↳<parentId><text>".
+const REPLY_RE = /^↳([0-9a-fA-F-]{36})([\s\S]*)$/;
+export function decodeComment(body) {
+  const m = REPLY_RE.exec(String(body || ''));
+  return m ? { parentId: m[1], text: m[2] } : { parentId: null, text: String(body || '') };
+}
+export async function addReply(huntSlug, parentId, body) {
+  return addComment(huntSlug, '↳' + parentId + '' + body);
+}
+
+// Reactions (#54): tries a shared table (comment_reactions) if the optional
+// migration has been applied; otherwise falls back to per-browser localStorage
+// so the UI still works. Returns the new "on" state.
+const RX_KEY = 'kincsjel:reactions';
+function localRx() { try { return JSON.parse(localStorage.getItem(RX_KEY)) || {}; } catch { return {}; } }
+export async function toggleReaction(commentId, emoji) {
+  const { data } = await supabase.auth.getUser();
+  const user = data?.user;
+  if (user) {
+    try {
+      const { data: existing } = await supabase.from('comment_reactions')
+        .select('id').eq('comment_id', commentId).eq('user_id', user.id).eq('emoji', emoji).maybeSingle();
+      if (existing !== undefined) {
+        if (existing) { await supabase.from('comment_reactions').delete().eq('id', existing.id); return false; }
+        await supabase.from('comment_reactions').insert({ comment_id: commentId, user_id: user.id, emoji });
+        return true;
+      }
+    } catch { /* table absent — fall through to local */ }
+  }
+  const rx = localRx();
+  const key = commentId + '|' + emoji;
+  rx[key] = rx[key] ? 0 : 1;
+  localStorage.setItem(RX_KEY, JSON.stringify(rx));
+  return !!rx[key];
+}
+// { [commentId]: { [emoji]: count } } merged from shared table + local picks.
+export async function listReactions(huntSlug) {
+  const out = {};
+  try {
+    const { data } = await supabase.from('comment_reaction_stats')
+      .select('comment_id,emoji,count').eq('hunt_slug', huntSlug);
+    for (const r of data || []) { (out[r.comment_id] ||= {})[r.emoji] = r.count; }
+  } catch { /* shared table absent */ }
+  const rx = localRx();
+  for (const key of Object.keys(rx)) {
+    if (!rx[key]) continue;
+    const [cid, emoji] = key.split('|');
+    (out[cid] ||= {})[emoji] = (out[cid][emoji] || 0) + 1;
+  }
+  return out;
+}
+
+// Flags a comment for moderator review — recorded as an activity_event so it
+// needs no new table; the admin moderation view reads it back (#58).
+export async function reportComment(commentId, reason, huntSlug) {
+  const { data } = await supabase.auth.getUser();
+  if (!data?.user) return false;
+  await logEvent('comment_report', { huntSlug: huntSlug ?? null, detail: reason ?? null, meta: { comment_id: commentId } });
+  return true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Admin analytics (#77) + moderation queue (#58)                       */
+/* ------------------------------------------------------------------ */
+
+// Aggregated activity for the admin dashboard, from activity_events.
+export async function adminActivityAnalytics(days = 30) {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const { data, error } = await supabase
+    .from('activity_events')
+    .select('type,hunt_slug,clue_pos,user_id,created_at')
+    .gte('created_at', since)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+// Reported comments awaiting moderation — the report events plus, when
+// resolvable, the reported comment body (admin can read all comments).
+export async function adminReportedComments() {
+  const { data, error } = await supabase
+    .from('activity_events')
+    .select('id,user_id,hunt_slug,detail,meta,created_at')
+    .eq('type', 'comment_report')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+/* ------------------------------------------------------------------ */
+/* Completion stats (#50) — derived from the public leaderboard view,   */
+/* which already holds one finished row per (hunt, player).             */
+/* ------------------------------------------------------------------ */
+
+// { [slug]: finisher_count } — how many distinct players completed each hunt.
+export async function completionStats() {
+  try {
+    const { data, error } = await supabase.from('leaderboard').select('hunt_slug,player');
+    if (error) throw error;
+    const out = {};
+    for (const r of data || []) out[r.hunt_slug] = (out[r.hunt_slug] || 0) + 1;
+    return out;
+  } catch { return {}; }
+}
+
+/* ------------------------------------------------------------------ */
 /* Small DOM helper                                                   */
 /* ------------------------------------------------------------------ */
 

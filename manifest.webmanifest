@@ -9,8 +9,22 @@
   "orientation": "portrait",
   "background_color": "#0A0E16",
   "theme_color": "#0A0E16",
+  "categories": ["games", "entertainment", "navigation"],
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
-  ]
+  ],
+  "shortcuts": [
+    { "name": "Pályák", "short_name": "Pályák", "url": "palyak.html", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+    { "name": "Térkép", "short_name": "Térkép", "url": "terkep.html", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+    { "name": "Ranglista", "short_name": "Ranglista", "url": "ranglista.html", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
+  ],
+  "screenshots": [
+    { "src": "og-image.svg", "sizes": "1200x630", "type": "image/svg+xml", "form_factor": "wide", "label": "KINCSJEL — Éjjeli Jel" }
+  ],
+  "share_target": {
+    "action": "index.html",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
 }

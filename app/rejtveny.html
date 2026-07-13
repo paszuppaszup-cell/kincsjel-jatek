@@ -211,6 +211,14 @@
     import { renderTools } from '../js/tools.js';
     import '../js/errlog.js';
 
+    // #168 keep the screen awake while solving (released when the tab hides)
+    (function keepAwake() {
+      let lock = null;
+      const acquire = async () => { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch { /* denied */ } };
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') acquire(); });
+      acquire();
+    })();
+
     // #137 remember wrong guesses per clue so the player sees what they've tried
     function guessKey(slug, pos) { return 'kincsjel:guesses:' + slug + ':' + pos; }
     function recallGuesses(slug, pos) { try { return JSON.parse(localStorage.getItem(guessKey(slug, pos))) || []; } catch { return []; } }

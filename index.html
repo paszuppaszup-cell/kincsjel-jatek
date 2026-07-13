@@ -346,6 +346,7 @@
       <p class="hero__tagline">Egy régi legenda. Egy elrejtett kincs. Csak azoknak mutatja magát, akik tudják, hogy nézzenek.</p>
       <div class="hero__cta">
         <a class="btn btn--primary btn--block" href="palyak.html">Válassz pályát</a>
+        <button class="btn btn--secondary btn--block" id="installBtn" type="button" hidden>📲 Telepítsd az alkalmazást</button>
         <p class="hero__note">INGYENES · NINCS LETÖLTÉS · JÁTSZD A BÖNGÉSZŐBŐL</p>
       </div>
     </section>
@@ -630,6 +631,19 @@
       });
     }, { threshold: 0.12 });
     targets.forEach(function (t) { io.observe(t); });
+  })();
+  </script>
+
+  <!-- #160 custom install prompt -->
+  <script>
+  (function () {
+    let deferred = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault(); deferred = e;
+      const btn = document.getElementById('installBtn');
+      if (btn) { btn.hidden = false; btn.addEventListener('click', async () => { btn.hidden = true; deferred.prompt(); try { await deferred.userChoice; } catch {} deferred = null; }); }
+    });
+    window.addEventListener('appinstalled', () => { const b = document.getElementById('installBtn'); if (b) b.hidden = true; });
   })();
   </script>
 

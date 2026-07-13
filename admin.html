@@ -325,6 +325,7 @@
       <!-- hunt list -->
       <section aria-labelledby="listTitle">
         <h2 class="panel-title" id="listTitle">Pályák</h2>
+        <input class="field__input" id="huntSearch" type="search" placeholder="Keresés cím vagy státusz szerint…" aria-label="Pályák keresése" style="margin-bottom:var(--space-3);">
         <div class="hunt-list" id="huntList"></div>
         <button class="btn btn--primary btn--block" id="newHuntBtn" type="button">+ Új pálya</button>
       </section>
@@ -518,8 +519,26 @@
     <!-- #77 analytics dashboard -->
     <div id="analyticsPanel" hidden>
       <section aria-labelledby="anTitle">
-        <h2 class="panel-title" id="anTitle">Analitika (utolsó 30 nap)</h2>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;">
+          <h2 class="panel-title" id="anTitle">Analitika (utolsó 30 nap)</h2>
+          <button class="btn btn--ghost" id="exportCsvBtn" type="button">Események exportálása (CSV)</button>
+        </div>
         <div class="profile-grid" id="anStats" style="margin-bottom:var(--space-6);"></div>
+
+        <!-- #189 QR-code generator for on-site clue placement -->
+        <div class="card" style="margin-bottom:var(--space-6);">
+          <span class="card__label">QR-kód generátor</span>
+          <p style="color:var(--parchment-soft);font-size:var(--text-sm);margin:0 0 var(--space-3);">Írd be a nyom válaszát vagy egy szöveget — a nyomtatható QR-kódot a helyszínen kihelyezheted, a játékosok pedig beolvassák.</p>
+          <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;">
+            <input class="field__input" id="qrText" placeholder="Pl. KOLEPCSO" style="flex:1;min-width:180px;">
+            <button class="btn btn--secondary" id="qrGenBtn" type="button">Létrehozás</button>
+          </div>
+          <div id="qrResult" style="margin-top:var(--space-4);display:none;text-align:center;">
+            <img id="qrImg" alt="QR-kód" width="200" height="200" style="background:#fff;padding:8px;border-radius:var(--radius-md);">
+            <div style="margin-top:var(--space-2);"><a class="btn btn--ghost" id="qrDownload" download="kincsjel-qr.png">Letöltés (PNG)</a></div>
+          </div>
+        </div>
+
         <h3 style="font-size:var(--text-lg);margin:0 0 var(--space-3);">Elakadási pontok — hol adják fel a játékosok</h3>
         <div id="anFunnel"><p class="empty-hint">Betöltés…</p></div>
         <h3 style="font-size:var(--text-lg);margin:var(--space-6) 0 var(--space-3);">Napi aktív játékosok</h3>
@@ -705,6 +724,25 @@
     $('tabModeration').addEventListener('click', () => selectAdminTab('moderation'));
     $('tabAnalytics').addEventListener('click', () => selectAdminTab('analytics'));
 
+    // #192 export activity events to CSV
+    $('exportCsvBtn').addEventListener('click', () => {
+      const rows = [['created_at', 'type', 'hunt_slug', 'clue_pos', 'user_id'],
+        ...analyticsEvents.map((e) => [e.created_at, e.type, e.hunt_slug || '', e.clue_pos ?? '', e.user_id || ''])];
+      const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kincsjel-analitika.csv'; a.click(); URL.revokeObjectURL(a.href);
+    });
+
+    // #189 QR-code generator (via a public QR image service — no library)
+    $('qrGenBtn').addEventListener('click', () => {
+      const text = $('qrText').value.trim();
+      if (!text) return;
+      const url = 'https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=8&data=' + encodeURIComponent(text);
+      $('qrImg').src = url;
+      $('qrDownload').href = url;
+      $('qrResult').style.display = 'block';
+    });
+
     /* ---------------- #58 moderation queue ---------------- */
     async function loadModeration() {
       const host = $('modList');
@@ -739,9 +777,11 @@
     }
 
     /* ---------------- #77 analytics dashboard ---------------- */
+    let analyticsEvents = [];
     async function loadAnalytics() {
       let events = [];
       try { events = await adminActivityAnalytics(30); } catch { $('anFunnel').innerHTML = '<p class="empty-hint">Nem sikerült betölteni.</p>'; return; }
+      analyticsEvents = events;
       const opens = events.filter((e) => e.type === 'hunt_open').length;
       const completes = events.filter((e) => e.type === 'hunt_complete').length;
       const activeUsers = new Set(events.map((e) => e.user_id)).size;
@@ -953,7 +993,14 @@
     function renderHuntList() {
       const el = $('huntList');
       if (!hunts.length) { el.innerHTML = '<p class="empty-hint">Még nincs pálya.</p>'; return; }
-      el.innerHTML = hunts.map((h) => `
+      // #185 filter by search query (title / status word)
+      const q = ($('huntSearch').value || '').trim().toLowerCase();
+      const list = q ? hunts.filter((h) =>
+        (h.title || '').toLowerCase().includes(q) ||
+        (h.status === 'published' ? 'publikált publikalt' : 'piszkozat').includes(q) ||
+        (h.theme?.name || '').toLowerCase().includes(q)) : hunts;
+      if (!list.length) { el.innerHTML = '<p class="empty-hint">Nincs találat.</p>'; return; }
+      el.innerHTML = list.map((h) => `
         <button type="button" class="hunt-row ${h.id === currentHuntId ? 'is-active' : ''}" data-id="${h.id}">
           <span>
             <span class="hunt-row__title">${esc(h.title)}</span>
@@ -963,6 +1010,7 @@
       el.querySelectorAll('.hunt-row').forEach((b) =>
         b.addEventListener('click', () => openHunt(b.dataset.id)));
     }
+    $('huntSearch').addEventListener('input', renderHuntList);
 
     $('newHuntBtn').addEventListener('click', () => openNewHunt());
 

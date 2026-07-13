@@ -84,6 +84,11 @@
     <div class="chip-row" id="mapFilter" style="padding:var(--space-2) var(--space-5);" role="group" aria-label="Térkép szűrő"></div>
     <main class="screen__body map-body">
       <div id="map"></div>
+      <div class="map-legend" style="display:flex;gap:var(--space-4);flex-wrap:wrap;padding:var(--space-2) var(--space-5);background:var(--void-deep);font-size:var(--text-xs);color:var(--ash);">
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:50%;background:var(--signal);border:2px solid var(--void-deep);box-shadow:0 0 0 2px var(--signal-dim);"></span>Pálya (téma színe)</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:50%;background:var(--success);border:2px solid var(--void-deep);"></span>Teljesített</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span style="display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--signal);color:var(--void-deep);font-family:var(--font-mono);font-size:9px;font-weight:700;">3</span>Több pálya egy helyen</span>
+      </div>
       <p class="map-note" id="mapNote"></p>
     </main>
 

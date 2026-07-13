@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /jelszo-uj.html
+Disallow: /jatekos.html
+
+Sitemap: https://paszuppaszup-cell.github.io/kincsjel-jatek/sitemap.xml

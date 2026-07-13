@@ -9,7 +9,26 @@
   <meta property="og:description" content="Kültéri kincskereső játék: fejtsd meg a jeleket, kövesd a nyomvonalat, találd meg a kincset.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="hu_HU">
+  <meta property="og:url" content="https://paszuppaszup-cell.github.io/kincsjel-jatek/">
+  <meta property="og:image" content="https://paszuppaszup-cell.github.io/kincsjel-jatek/og-image.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://paszuppaszup-cell.github.io/kincsjel-jatek/">
   <meta name="theme-color" content="#0A0E16">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "KINCSJEL — Éjjeli Jel",
+    "description": "Kültéri kincskereső játék: fejtsd meg a jeleket, kövesd a nyomvonalat, találd meg a kincset.",
+    "url": "https://paszuppaszup-cell.github.io/kincsjel-jatek/",
+    "image": "https://paszuppaszup-cell.github.io/kincsjel-jatek/og-image.svg",
+    "inLanguage": "hu",
+    "genre": ["Puzzle", "Adventure", "Geolocation"],
+    "applicationCategory": "Game",
+    "operatingSystem": "Web",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "HUF" }
+  }
+  </script>
   <link rel="preconnect" href="https://loqrbxiesihtedmzixvd.supabase.co" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="styles/tokens.css">
@@ -512,6 +531,12 @@
           <button class="btn btn--primary" id="copyRef" type="button">Meghívó-link másolása</button>
         </div>
       </div>
+
+      <form id="newsletterForm" style="display:flex;gap:var(--space-2);flex-wrap:wrap;max-width:460px;margin:var(--space-6) auto 0;">
+        <input class="field__input" type="email" id="nlEmail" placeholder="Kérek értesítést új pályákról" aria-label="E-mail cím" style="flex:1;min-width:200px;" required>
+        <button class="btn btn--secondary" type="submit">Feliratkozom</button>
+        <p class="field__helper" id="nlNote" role="status" aria-live="polite" style="width:100%;text-align:center;"></p>
+      </form>
     </section>
 
     <!-- ---------- ZÁRÓ CTA ---------- -->
@@ -663,6 +688,39 @@
       try { await signInWithGoogle(); }
       catch (err) { const note = document.getElementById('login-note'); note.hidden = false; note.style.color = 'var(--danger)'; note.textContent = 'A Google-belépés jelenleg nem elérhető.'; }
     });
+
+    /* ---------- #200 capture an incoming referral ---------- */
+    (function captureRef() {
+      const ref = new URLSearchParams(location.search).get('ref');
+      if (!ref) return;
+      try {
+        const own = localStorage.getItem('kincsjel:refcode');
+        if (ref !== own && !localStorage.getItem('kincsjel:referredby')) {
+          localStorage.setItem('kincsjel:referredby', ref);
+          setTimeout(() => toast('Meghívóval érkeztél (' + ref + ') — teljesíts egy pályát a bónuszért!', 'ok'), 800);
+        }
+      } catch { /* storage blocked */ }
+    })();
+
+    /* ---------- #198 newsletter signup (best-effort: logs an event) ---------- */
+    (function newsletter() {
+      const form = document.getElementById('newsletterForm');
+      if (!form) return;
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('nlEmail').value.trim();
+        if (!email) return;
+        const note = document.getElementById('nlNote');
+        try {
+          const { logEvent } = await import('./js/kincsjel.js');
+          await logEvent('newsletter_signup', { detail: email });
+        } catch { /* anon / offline — still acknowledge */ }
+        try { localStorage.setItem('kincsjel:newsletter', email); } catch { /* ignore */ }
+        form.reset();
+        note.style.color = 'var(--success)';
+        note.textContent = 'Köszönjük! Szólunk, ha új pálya érkezik.';
+      });
+    })();
 
     /* ---------- #100 referral link ---------- */
     (async function referral() {

@@ -158,7 +158,7 @@
           <td class="lb-num">${fmtTime(r.elapsed_seconds)}</td>
           <td class="lb-num lb-score">${r.score}</td>
         </tr>`).join('');
-      $('lbContent').innerHTML = podiumHtml(rows) + `<table class="lb-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+      $('lbContent').innerHTML = podiumHtml(rows) + `<table class="lb-table"><caption class="visually-hidden">Ranglista: helyezés, játékos, ${showHunt ? 'pálya, ' : ''}idő és pontszám szerint</caption><thead>${head}</thead><tbody>${body}</tbody></table>`;
     }
 
     // #51 keep only rows completed in the current calendar month

@@ -282,8 +282,12 @@
       if (cards.length < 2) return;
       const dots = document.createElement('div');
       dots.className = 'rail-dots';
-      dots.innerHTML = Array.from(cards, (_, i) => `<span class="rail-dots__dot${i === 0 ? ' is-active' : ''}"></span>`).join('');
+      // #182 clickable dots that scroll the rail to the card
+      dots.innerHTML = Array.from(cards, (_, i) => `<button type="button" class="rail-dots__dot${i === 0 ? ' is-active' : ''}" aria-label="${i + 1}. pálya" data-i="${i}"></button>`).join('');
       rail.after(dots);
+      dots.querySelectorAll('.rail-dots__dot').forEach((d) => d.addEventListener('click', () => {
+        cards[Number(d.dataset.i)].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+      }));
       let raf = 0;
       rail.addEventListener('scroll', () => {
         if (raf) return;

@@ -161,6 +161,20 @@
   }
 }
 
+/* #184 honour a system request for higher contrast */
+@media (prefers-contrast: more) {
+  :root {
+    --parchment: #FFFFFF;
+    --parchment-soft: #F0EBDB;
+    --ash: #C4CCDA;
+    --ash-dim: #9AA3B5;
+    --signal-dim: rgba(232, 162, 60, 0.6);
+    --cipher-dim: rgba(47, 166, 160, 0.6);
+  }
+  :focus-visible { outline-width: 3px; }
+  .btn--secondary, .btn--ghost { border-width: 2px; }
+}
+
 /* #8 cross-document View Transitions — smooth fade between pages in supporting
    browsers (Chrome 126+); silently ignored elsewhere. */
 @view-transition { navigation: auto; }

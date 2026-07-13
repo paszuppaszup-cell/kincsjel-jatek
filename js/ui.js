@@ -26,15 +26,15 @@ export function toast(message, kind = '') {
   el.addEventListener('click', remove);
 }
 
-/* ---------- difficulty badge ---------- */
+/* ---------- difficulty badge (#180 colour + distinct shape for colourblind) ---------- */
 const DIFF = {
-  'Könnyű': { cls: 'easy', label: 'Könnyű' },
-  'Közepes': { cls: 'mid', label: 'Közepes' },
-  'Nehéz': { cls: 'hard', label: 'Nehéz' },
+  'Könnyű': { cls: 'easy', label: 'Könnyű', shape: '●' },
+  'Közepes': { cls: 'mid', label: 'Közepes', shape: '◆' },
+  'Nehéz': { cls: 'hard', label: 'Nehéz', shape: '▲' },
 };
 export function difficultyBadge(d) {
-  const info = DIFF[d] || { cls: 'mid', label: d || 'Közepes' };
-  return `<span class="diff-badge diff-badge--${info.cls}"><span class="diff-badge__dot" aria-hidden="true"></span>${esc(info.label)}</span>`;
+  const info = DIFF[d] || { cls: 'mid', label: d || 'Közepes', shape: '◆' };
+  return `<span class="diff-badge diff-badge--${info.cls}"><span class="diff-badge__shape" aria-hidden="true">${info.shape}</span>${esc(info.label)}</span>`;
 }
 
 /* ---------- progress indicator ---------- */

@@ -422,6 +422,7 @@
   background: transparent;
 }
 .diff-badge__dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.diff-badge__shape { font-size: 0.72em; line-height: 1; flex: none; }
 .diff-badge--easy { color: var(--success); }
 .diff-badge--mid  { color: var(--signal); }
 .diff-badge--hard { color: var(--danger); }
@@ -637,9 +638,12 @@
 .hunt-rail::-webkit-scrollbar-track { background: transparent; }
 
 /* #18 rail pagination dots (swipe position indicator) */
-.rail-dots { display: flex; justify-content: center; gap: 6px; margin-top: var(--space-2); }
-.rail-dots__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ash-dim); transition: background var(--dur-fast), width var(--dur-fast); }
-.rail-dots__dot.is-active { background: var(--signal); width: 18px; border-radius: 3px; }
+.rail-dots { display: flex; justify-content: center; gap: 8px; margin-top: var(--space-2); }
+.rail-dots__dot { width: 8px; height: 8px; padding: 0; border: none; cursor: pointer; border-radius: 50%; background: var(--ash-dim); transition: background var(--dur-fast), width var(--dur-fast); }
+.rail-dots__dot.is-active { background: var(--signal); width: 20px; border-radius: 4px; }
+/* keep the visual dot small but give it a comfortable hit area */
+.rail-dots__dot { position: relative; }
+.rail-dots__dot::after { content: ""; position: absolute; inset: -8px; }
 
 /* #12 podium medal rings around leaderboard rank / avatars */
 .medal { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 700; }
@@ -786,7 +790,11 @@
 .step { text-align: center; }
 .step__num { width: 44px; height: 44px; margin: 0 auto var(--space-3); border-radius: 50%; border: 1px solid var(--signal-dim); display: grid; place-items: center; font-family: var(--font-mono); color: var(--signal); }
 .faq details { border-bottom: 1px solid var(--signal-dim); padding: var(--space-3) 0; }
-.faq summary { cursor: pointer; font-weight: 600; }
+.faq summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.faq summary::-webkit-details-marker { display: none; }
+/* #181 rotating disclosure arrow */
+.faq summary::after { content: "⌄"; color: var(--signal); font-size: 1.2em; transition: transform var(--dur-base) var(--ease-out); }
+.faq details[open] summary::after { transform: rotate(180deg); }
 .faq p { color: var(--parchment-soft); margin: var(--space-2) 0 0; }
 
 /* #100 referral / invite card */

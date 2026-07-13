@@ -125,7 +125,7 @@
     import { getPublishedHunt, listComments, addComment, addReply, deleteComment,
              toggleReaction, listReactions, reportComment, decodeComment,
              getLeaderboard, currentUser, esc } from './js/kincsjel.js';
-    import { toast, renderSpoilers, bindSpoilers, cleanProfanity, containsProfanity, haptic, timeAgo } from './js/ui.js';
+    import { toast, renderSpoilers, bindSpoilers, cleanProfanity, containsProfanity, haptic, timeAgo, runeAvatar } from './js/ui.js';
     import './js/errlog.js';
     import './js/netstatus.js';
 
@@ -152,7 +152,8 @@
     function authorLink(name, withBadge) {
       const badge = (withBadge && completers.has(name))
         ? ' <span class="verified-badge" title="Teljesítette ezt a pályát">✓</span>' : '';
-      return `<a class="comment__author" href="jatekos.html?u=${encodeURIComponent(name || '')}">${esc(name || 'Névtelen')}</a>${badge}`;
+      const av = withBadge ? `<span style="display:inline-flex;vertical-align:middle;margin-right:6px;">${runeAvatar(name, 22)}</span>` : '';
+      return `${av}<a class="comment__author" href="jatekos.html?u=${encodeURIComponent(name || '')}">${esc(name || 'Névtelen')}</a>${badge}`;
     }
 
     function reactionRow(id) {

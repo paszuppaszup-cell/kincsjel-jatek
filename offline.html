@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nincs kapcsolat — KINCSJEL</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <meta name="theme-color" content="#0A0E16">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    body { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: var(--space-6); }
+    .off { max-width: 420px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
+    .off svg { width: 72px; height: 72px; color: var(--signal); }
+    .off h1 { font-size: var(--text-2xl); margin: 0; }
+    .off p { color: var(--parchment-soft); margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="off">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M24 16 L24 34 M24 22 L16 14 M24 22 L32 14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>A jel elhalványult</h1>
+    <p>Úgy tűnik, épp nincs internetkapcsolatod. A már megnyitott pályák és a haladásod offline is elérhető — próbáld újra, amint van jel.</p>
+    <button class="btn btn--primary" type="button" onclick="location.reload()">Újrapróbálom</button>
+    <a class="btn btn--ghost" href="palyak.html">Pályák</a>
+  </div>
+</body>
+</html>

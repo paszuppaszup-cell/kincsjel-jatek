@@ -92,6 +92,7 @@
 
   <script type="module">
     import { listPublishedHunts, getLeaderboard, esc } from './js/kincsjel.js';
+    import { runeAvatar } from './js/ui.js';
     import './js/errlog.js';
 
     const $ = (id) => document.getElementById(id);
@@ -116,6 +117,26 @@
       return `<a class="lb-player" href="jatekos.html?u=${encodeURIComponent(name || '')}" style="text-decoration:none;">${esc(name || 'Névtelen')}</a>`;
     }
 
+    // #274 podium visualisation for the top three (order: 2nd, 1st, 3rd)
+    function podiumHtml(rows) {
+      const top = rows.slice(0, 3);
+      if (top.length < 1) return '';
+      const order = [top[1], top[0], top[2]].filter(Boolean);
+      const rankOf = (r) => top.indexOf(r) + 1;
+      const heights = { 1: 96, 2: 72, 3: 56 };
+      const rings = { 1: 'medal--gold', 2: 'medal--silver', 3: 'medal--bronze' };
+      const cells = order.map((r) => {
+        const rk = rankOf(r);
+        return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;">
+          <span class="medal ${rings[rk]}" style="width:40px;height:40px;">${runeAvatar(r.player, 34)}</span>
+          <a href="jatekos.html?u=${encodeURIComponent(r.player || '')}" style="color:var(--parchment);text-decoration:none;font-size:var(--text-xs);text-align:center;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.player)}</a>
+          <span class="lb-score" style="font-family:var(--font-mono);">${r.score}</span>
+          <div style="width:100%;height:${heights[rk]}px;background:linear-gradient(180deg,var(--signal-faint),transparent);border:1px solid var(--signal-dim);border-bottom:none;border-radius:var(--radius-sm) var(--radius-sm) 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-family:var(--font-display);color:var(--signal);">${rk}</div>
+        </div>`;
+      }).join('');
+      return `<div class="podium" style="display:flex;align-items:flex-end;gap:var(--space-3);margin-bottom:var(--space-5);">${cells}</div>`;
+    }
+
     function renderRows(rows, showHunt) {
       if (!rows.length) {
         $('lbContent').innerHTML = '<p class="lb-empty">Még senki sem került fel erre a ranglistára. Légy te az első — teljesíts egy pályát bejelentkezve!</p>';
@@ -131,12 +152,12 @@
       const body = rows.map((r, i) => `
         <tr class="lb-row--${i + 1}">
           ${rankCell(i)}
-          <td>${authorLink(r.player)}</td>
+          <td><span style="display:inline-flex;vertical-align:middle;margin-right:6px;">${runeAvatar(r.player, 22)}</span>${authorLink(r.player)}</td>
           ${showHunt ? `<td>${esc(r.hunt_title || r.hunt_slug)}</td>` : ''}
           <td class="lb-num">${fmtTime(r.elapsed_seconds)}</td>
           <td class="lb-num lb-score">${r.score}</td>
         </tr>`).join('');
-      $('lbContent').innerHTML = `<table class="lb-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+      $('lbContent').innerHTML = podiumHtml(rows) + `<table class="lb-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
     }
 
     // #51 keep only rows completed in the current calendar month

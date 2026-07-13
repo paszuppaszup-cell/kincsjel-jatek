@@ -1,12 +1,17 @@
 // KINCSJEL — service worker. Network-first (so players always get fresh
 // content and live Supabase data when online), with a cached shell that keeps
 // already-visited pages working offline.
-const CACHE = 'kincsjel-v1';
+// #167 bump this version string on every deploy so the activate handler purges
+// the previous shell — offline visitors then pick up the new assets.
+const CACHE = 'kincsjel-v2';
 const SHELL = [
   './', './index.html', './palyak.html', './palya.html', './terkep.html',
-  './ranglista.html', './kozosseg.html', './404.html',
+  './ranglista.html', './kozosseg.html', './profilom.html', './jatekos.html',
+  './ujdonsagok.html', './bekuldes.html', './adatvedelem.html', './404.html', './offline.html',
   './styles/tokens.css', './styles/components.css', './styles/theme-styles.css',
   './js/kincsjel.js', './js/ui.js', './js/hunt-map.js', './js/card-render.js',
+  './js/prefs.js', './js/header.js', './js/i18n.js', './js/cache.js', './js/errlog.js',
+  './js/netstatus.js', './js/tools.js', './js/authui.js',
   './app/aktiv-vadaszat.html', './app/rejtveny.html', './app/megtalaltad.html',
   './icon.svg', './manifest.webmanifest',
 ];
@@ -44,6 +49,6 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((c) => c || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+      .catch(() => caches.match(req).then((c) => c || (req.mode === 'navigate' ? (caches.match('./offline.html').then((o) => o || caches.match('./index.html'))) : undefined)))
   );
 });

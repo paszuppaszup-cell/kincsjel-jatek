@@ -82,6 +82,20 @@ export async function shareHunt(hunt) {
   }
 }
 
+/* ---------- #237 generated rune avatar from a username hash ---------- */
+function hashStr(s) { let h = 0; s = String(s || '?'); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+// Returns an inline SVG (a hexagon in a name-derived hue with the initial).
+export function runeAvatar(name, size = 32) {
+  const h = hashStr(name);
+  const hue = h % 360;
+  const initial = (String(name || '?').trim()[0] || '?').toUpperCase();
+  const bg = `hsl(${hue} 45% 22%)`, fg = `hsl(${hue} 70% 68%)`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="${size}" height="${size}" role="img" aria-label="${esc(name || '')}">`
+    + `<polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="${bg}" stroke="${fg}" stroke-width="2"/>`
+    + `<text x="24" y="31" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="${fg}">${esc(initial)}</text></svg>`;
+  return svg;
+}
+
 /* ---------- #144 relative time ("2 órája") ---------- */
 export function timeAgo(iso) {
   const then = new Date(iso).getTime();

@@ -177,7 +177,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 20;
+  z-index: var(--z-nav);
   display: flex;
   border-top: 1px solid rgba(232, 162, 60, 0.2);
   background: rgba(10, 14, 22, 0.92);
@@ -255,7 +255,7 @@
   display: none;
   align-items: flex-end;
   justify-content: center;
-  z-index: 100;
+  z-index: var(--z-scrim);
 }
 
 .scrim.is-open { display: flex; }
@@ -288,7 +288,7 @@
   background: linear-gradient(160deg, #2b2b2b, #131313);
   border-radius: 34px;
   padding: 9px;
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5), 0 2px 0 rgba(255, 255, 255, 0.04) inset;
+  box-shadow: var(--shadow-lg), 0 2px 0 rgba(255, 255, 255, 0.04) inset;
 }
 .device__screen {
   position: relative;
@@ -466,7 +466,7 @@
   left: 50%;
   bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--space-3));
   transform: translateX(-50%);
-  z-index: 200;
+  z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -550,7 +550,7 @@
   top: -60px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 300;
+  z-index: var(--z-banner);
   padding: var(--space-2) var(--space-4);
   background: var(--signal);
   color: var(--void-deep);
@@ -622,7 +622,7 @@
   .btn:active { transform: scale(0.97); }
   .fav-btn:active, .rate__star:active { transform: scale(0.88); }
 }
-.spark-host { position: fixed; inset: 0; z-index: 250; pointer-events: none; overflow: hidden; }
+.spark-host { position: fixed; inset: 0; z-index: var(--z-spark); pointer-events: none; overflow: hidden; }
 .spark {
   position: absolute; width: 7px; height: 7px; border-radius: 50%;
   background: var(--signal);
@@ -682,7 +682,7 @@
 
 /* #19 sticky "start hunt" action bar on the detail page */
 .sticky-cta {
-  position: sticky; bottom: calc(env(safe-area-inset-bottom) + var(--space-3)); z-index: 30;
+  position: sticky; bottom: calc(env(safe-area-inset-bottom) + var(--space-3)); z-index: var(--z-sticky);
   display: flex; gap: var(--space-3); padding: var(--space-3);
   background: rgba(10,14,22,0.92); backdrop-filter: blur(8px);
   border: 1px solid var(--signal-dim); border-radius: var(--radius-md);
@@ -702,6 +702,7 @@
   border: 1px solid var(--signal-dim); border-radius: var(--radius-md);
   background: linear-gradient(150deg, var(--signal-faint), var(--void-raised));
   padding: var(--space-6); text-align: center;
+  box-shadow: var(--shadow-md);
 }
 .result-card__score { font-family: var(--font-mono); font-size: var(--text-4xl); color: var(--signal); line-height: 1; }
 .result-rank { font-family: var(--font-mono); color: var(--cipher); }
@@ -718,7 +719,7 @@
 .hint-reveal { padding: var(--space-3); border: 1px dashed var(--signal-dim); border-radius: var(--radius-md); color: var(--parchment-soft); font-size: var(--text-sm); }
 
 /* #43 image lightbox (zoomable clue pictures) */
-.lightbox { position: fixed; inset: 0; z-index: 400; display: none; align-items: center; justify-content: center; background: rgba(4,6,10,0.92); padding: var(--space-4); }
+.lightbox { position: fixed; inset: 0; z-index: var(--z-lightbox); display: none; align-items: center; justify-content: center; background: rgba(4,6,10,0.92); padding: var(--space-4); }
 .lightbox.is-open { display: flex; }
 .lightbox img { max-width: 100%; max-height: 100%; touch-action: pinch-zoom; border-radius: var(--radius-md); }
 .lightbox__close { position: absolute; top: var(--space-4); right: var(--space-4); }
@@ -814,7 +815,7 @@
 
 /* #13 count-up number animation target uses tabular figures already; #29 profile grid */
 .profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-4); }
-.stat-cell { text-align: center; padding: var(--space-4); border: 1px solid var(--signal-dim); border-radius: var(--radius-md); background: var(--signal-faint); }
+.stat-cell { text-align: center; padding: var(--space-4); border: 1px solid var(--signal-dim); border-radius: var(--radius-md); background: var(--signal-faint); box-shadow: var(--shadow-sm); }
 .stat-cell__num { font-family: var(--font-mono); font-size: var(--text-2xl); color: var(--signal); }
 .stat-cell__lbl { font-size: var(--text-xs); color: var(--ash); }
 

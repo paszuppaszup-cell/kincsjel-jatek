@@ -21,7 +21,7 @@ create table if not exists themes (
   -- theme render with — lets themes look visually distinct instead of every
   -- hunt sharing one look. Named preset acts as the base / graceful fallback.
   style_preset  text not null default 'jelzofeny'
-                  check (style_preset in ('jelzofeny', 'erdo', 'varos', 'tenger', 'kripta')),
+                  check (style_preset in ('jelzofeny', 'erdo', 'varos', 'tenger', 'kripta', 'sivatag', 'jeg')),
   -- optional fully-custom look: {accent, secondary, background, corners, font}.
   -- When present it overrides the preset (see applyThemeStyle in js/kincsjel.js).
   style_vars    jsonb,

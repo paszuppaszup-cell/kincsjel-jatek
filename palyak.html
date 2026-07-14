@@ -65,6 +65,21 @@
     .leaflet-popup-content { margin: var(--space-4); font-family: var(--font-body); }
     .leaflet-control-attribution { background: rgba(10,14,22,0.8); color: var(--ash); }
     .leaflet-control-attribution a { color: var(--cipher); }
+
+    /* #255 desktop: use the width — content on the left, sticky map on the right */
+    @media (min-width: 1100px) {
+      .screen { max-width: var(--container-lg); }
+      .screen__body { display: grid; grid-template-columns: minmax(0, 1fr) 420px; column-gap: var(--space-8); align-items: start; }
+      .screen__body > * { grid-column: 1; }
+      .screen__body > section[aria-labelledby="mapTitle"] {
+        grid-column: 2; grid-row: 1 / span 6;
+        position: sticky; top: var(--space-4);
+      }
+      .screen__body > .app-footer { grid-column: 1 / -1; }
+      .profile-map { height: calc(100vh - 240px); min-height: 420px; }
+      /* wider column → let more cards show per rail */
+      .hunt-rail > .hunt-card { flex-basis: 300px; }
+    }
   </style>
 </head>
 <body>
@@ -327,7 +342,7 @@
       const h = weeklyHunt(hunts);
       if (!h) return;
       $('weeklyHost').innerHTML = `<a class="weekly" href="palya.html?hunt=${encodeURIComponent(h.slug)}" style="text-decoration:none;">
-        <span class="weekly__badge" aria-hidden="true">🏅</span>
+        <svg class="weekly__badge" aria-hidden="true" style="width:28px;height:28px;color:var(--cipher);flex:none;"><use href="#icon-trophy"></use></svg>
         <span style="flex:1;min-width:0;">
           <span class="weekly__label">E heti kihívás · dupla XP</span>
           <span style="display:block;font-family:var(--font-display);font-size:var(--text-lg);color:var(--parchment);">${esc(h.title)}</span>

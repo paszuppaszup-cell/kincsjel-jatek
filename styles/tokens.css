@@ -181,6 +181,13 @@
 
 * { box-sizing: border-box; }
 
+/* CRITICAL a11y/UI fix: author display rules (.btn{display:inline-flex},
+   .user-strip{display:flex}, .name-editor{display:flex}, …) override the UA's
+   [hidden]{display:none}, so elements toggled via the hidden attribute (login
+   vs logout button, the username editor, banners) were ALWAYS visible.
+   This rule restores the semantics of hidden everywhere. */
+[hidden] { display: none !important; }
+
 html {
   background: var(--void);
   color-scheme: dark;

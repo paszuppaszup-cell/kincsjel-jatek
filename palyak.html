@@ -41,8 +41,8 @@
 
     /* horizontal, swipeable rail of hunt cards within a theme */
     .hunt-rail { display: flex; gap: var(--space-4); overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 0 var(--space-3); -webkit-overflow-scrolling: touch; }
-    .hunt-rail > .hunt-card { flex: 0 0 80%; max-width: 300px; scroll-snap-align: start; }
-    @media (min-width: 640px) { .hunt-rail > .hunt-card { flex-basis: 300px; } }
+    .hunt-rail > .hunt-card { flex: 0 0 86%; max-width: 340px; scroll-snap-align: start; align-self: start; }
+    @media (min-width: 640px) { .hunt-rail > .hunt-card { flex-basis: 320px; } }
 
     .hunt-card__cover { margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-4); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; }
     .hunt-card__cover img { width: 100%; height: 130px; object-fit: cover; display: block; }
@@ -186,6 +186,8 @@
              completionStats, getPosition, haversineKm, weeklyHunt, recordPlayDay, localCompletedSlugs } from './js/kincsjel.js';
     import { renderHuntMap } from './js/hunt-map.js';
     import { toast, difficultyBadge, progressView, shareHunt, starDisplay, haptic, thumb } from './js/ui.js';
+    import { posterCard } from './js/card-poster.js';
+    import { tintCard } from './js/palette.js';
     import { cached } from './js/cache.js';
     import './js/errlog.js';
     import './js/netstatus.js';
@@ -237,43 +239,25 @@
       const total = count || 0;
       const solved = solvedCount(h.slug);
       const done = isDone(h.slug);
-      const started = !!getProgress(h.slug).startedAt;
-      const play = done ? 'Újra' : (started ? 'Folytatom' : 'Játék');
-      const meta = [h.location_label, minutesLabel(h.estimated_minutes), total ? total + ' jel' : null].filter(Boolean).map(esc).join(' · ');
-      const initial = esc((h.title || '?').trim()[0] || '?');
-      const detailHref = `palya.html?hunt=${encodeURIComponent(h.slug)}`;
-      let cover;
-      if (h.cover_url) {
-        cover = `<a class="hunt-card__cover" href="${detailHref}"><img src="${esc(thumb(h.cover_url, 600))}" alt="${esc(h.title)} — borítókép" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(h.cover_url)}'"></a>`;
-      } else if (h.lat != null && h.lng != null) {
-        // #69 static tile minimap for a coverless hunt with a location
-        cover = `<a class="hunt-card__cover" href="${detailHref}" aria-hidden="true"><span class="card-minimap" style="display:grid;place-items:center;background:var(--void-deep) url('${tileFor(h.lat, h.lng)}') center/cover;"><span style="width:12px;height:12px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 3px var(--signal-dim), var(--glow-signal-soft);"></span></span></a>`;
-      } else {
-        cover = `<a class="hunt-card__cover" href="${detailHref}" aria-hidden="true"><span class="cover-mono">${initial}</span></a>`;
-      }
-      const rec = h.slug === recommendedSlug ? '<span class="rec-badge">★ Ajánlott kezdés</span>' : '';
-      const stat = ratingStats[h.slug];
-      const stars = stat ? `<span class="hunt-card__stars">${starDisplay(stat.avg, stat.count)}</span>` : '';
-      const fav = isFavorite(h.slug);
-      const fin = finishers[h.slug] ? `<span class="completion-note">${finishers[h.slug]} teljesítette</span>` : '';
-      const dist = distBySlug[h.slug] != null ? `<span class="distance-chip">◎ ${distBySlug[h.slug]} km</span>` : '';
-      const recCls = h.slug === recommendedSlug ? ' hunt-card--rec' : '';
-      return `<article class="hunt-card card card--raised${recCls}">
-        ${cover}
-        <div class="hunt-card__badges">${difficultyBadge(h.difficulty)}${rec}
-          <button class="fav-btn ${fav ? 'is-on' : ''}" type="button" data-fav="${esc(h.slug)}" aria-label="Kedvenc" aria-pressed="${fav}" data-tip="Kedvenc" style="margin-left:auto;">${fav ? '♥' : '♡'}</button>
-        </div>
-        <h3 class="hunt-card__title"><a href="palya.html?hunt=${encodeURIComponent(h.slug)}" style="color:inherit;text-decoration:none;">${esc(h.title)}</a></h3>
-        <p class="hunt-card__meta">${meta}</p>
-        <div class="hunt-card__metarow">${stars}${fin}${dist}</div>
-        ${progressView(solved, total, done)}
-        <p class="hunt-card__desc">${esc(h.summary || '')}</p>
-        <div class="hunt-card__actions">
-          <a class="btn btn--primary" href="app/aktiv-vadaszat.html?hunt=${encodeURIComponent(h.slug)}">${play}</a>
-          <a class="btn btn--ghost" href="kozosseg.html?hunt=${encodeURIComponent(h.slug)}">Közösség</a>
-          <button class="btn btn--ghost hunt-card__share" type="button" data-share="${esc(h.slug)}" aria-label="Pálya megosztása" data-tip="Megosztás">⤴</button>
-        </div>
-      </article>`;
+      return posterCard(h, {
+        total,
+        done,
+        started: !!getProgress(h.slug).startedAt,
+        fav: isFavorite(h.slug),
+        recommended: h.slug === recommendedSlug,
+        rating: ratingStats[h.slug] || null,
+        distance: distBySlug[h.slug] ?? null,
+        finishers: finishers[h.slug] || 0,
+        progressHtml: progressView(solved, total, done),
+      });
+    }
+
+    // Tint every rendered card to its own cover artwork (#palette).
+    function tintCards(root) {
+      root.querySelectorAll('.pcard[data-slug]').forEach((el) => {
+        const h = huntBySlug.get(el.dataset.slug);
+        if (h?.cover_url) tintCard(el, h.cover_url);
+      });
     }
 
     function wireCardButtons(root) {
@@ -405,6 +389,7 @@
       }
       wrap.querySelectorAll('.hunt-rail').forEach(addRailDots);
       wireCardButtons(wrap);
+      tintCards(wrap);
     }
 
     // #32 build the chip row from the themes actually present
@@ -435,6 +420,7 @@
       host.innerHTML = html;
       host.querySelectorAll('.hunt-rail').forEach(addRailDots);
       wireCardButtons(host);
+      tintCards(host);
     }
 
     /* ---- username editor ---- */

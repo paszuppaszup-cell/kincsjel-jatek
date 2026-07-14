@@ -666,9 +666,12 @@
 
   <script type="module">
     import { listThemes, listPublishedHunts, publicClueCounts, esc, applyThemeStyle,
-             solvedCount, isDone, signIn, signUp, signOut, currentUser,
+             solvedCount, isDone, getProgress, isFavorite, toggleFavorite,
+             signIn, signUp, signOut, currentUser,
              requestPasswordReset, signInWithMagicLink, signInWithGoogle } from './js/kincsjel.js';
     import { difficultyBadge, progressView, shareHunt, toast } from './js/ui.js';
+    import { posterCard } from './js/card-poster.js';
+    import { tintCard } from './js/palette.js';
     import { passwordStrength, wirePasswordToggle } from './js/authui.js';
     import './js/errlog.js';
 
@@ -777,29 +780,14 @@
     const huntBySlug = new Map();
 
     function card(h, count) {
-      const themeSlug = h.theme?.slug || '';
-      const themeName = h.theme?.name || 'Pálya';
-      const stylePreset = h.theme?.style_preset || 'jelzofeny';
-      const meta = [h.location_label, count ? count + ' jel' : null,
-                    minutesLabel(h.estimated_minutes)]
-                    .filter(Boolean).map(esc).join(' · ');
-      const cover = h.cover_url ? `<div class="hunt-card__cover"><img src="${esc(h.cover_url)}" alt="" loading="lazy"></div>` : '';
-      return `<article class="hunt-card card card--raised" data-theme="${esc(themeSlug)}" data-style="${esc(stylePreset)}">
-        ${cover}
-        <div class="hunt-card__top">
-          <span class="badge badge--cipher">${esc(themeName)}</span>
-          ${difficultyBadge(h.difficulty)}
-        </div>
-        <h3 class="hunt-card__title">${esc(h.title)}</h3>
-        <p class="hunt-card__meta">${meta}</p>
-        ${progressView(solvedCount(h.slug), count || 0, isDone(h.slug))}
-        <p class="hunt-card__desc">${esc(h.summary || '')}</p>
-        <div class="hunt-card__cta-row">
-          <a class="btn btn--primary" href="app/aktiv-vadaszat.html?hunt=${encodeURIComponent(h.slug)}">Kezdem</a>
-          <a class="btn btn--ghost" href="kozosseg.html?hunt=${encodeURIComponent(h.slug)}">Közösség</a>
-          <button class="btn btn--ghost hunt-card__share" type="button" data-share="${esc(h.slug)}" aria-label="Pálya megosztása" title="Megosztás">⤴</button>
-        </div>
-      </article>`;
+      const total = count || 0;
+      return posterCard(h, {
+        total,
+        done: isDone(h.slug),
+        started: !!getProgress(h.slug).startedAt,
+        fav: isFavorite(h.slug),
+        progressHtml: progressView(solvedCount(h.slug), total, isDone(h.slug)),
+      });
     }
 
     async function loadHunts() {
@@ -824,10 +812,22 @@
         }
         hunts.forEach((h) => huntBySlug.set(h.slug, h));
         grid.innerHTML = hunts.map((h) => card(h, counts[h.id])).join('');
-        // layer each card's theme look (custom style_vars win over the preset class)
-        grid.querySelectorAll('.hunt-card').forEach((el, i) => applyThemeStyle(el, hunts[i]?.theme));
+        grid.querySelectorAll('.pcard').forEach((el, i) => {
+          const h = hunts[i];
+          if (!h) return;
+          el.dataset.theme = h.theme?.slug || '';
+          applyThemeStyle(el, h.theme);        // theme is the base…
+          if (h.cover_url) tintCard(el, h.cover_url); // …the cover artwork wins
+        });
         grid.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', () => {
           const h = huntBySlug.get(b.dataset.share); if (h) shareHunt(h);
+        }));
+        grid.querySelectorAll('[data-fav]').forEach((b) => b.addEventListener('click', () => {
+          const on = toggleFavorite(b.dataset.fav);
+          b.classList.toggle('is-on', on);
+          b.textContent = on ? '♥' : '♡';
+          b.setAttribute('aria-pressed', String(on));
+          toast(on ? 'Hozzáadva a kedvencekhez.' : 'Eltávolítva a kedvencekből.');
         }));
 
         // filter
@@ -836,7 +836,7 @@
           chips.forEach((c) => c.classList.remove('is-active'));
           chip.classList.add('is-active');
           const theme = chip.dataset.themeFilter;
-          grid.querySelectorAll('.hunt-card').forEach((c) => {
+          grid.querySelectorAll('.pcard').forEach((c) => {
             const match = theme === 'all' || c.dataset.theme === theme;
             c.style.display = match ? '' : 'none';
           });

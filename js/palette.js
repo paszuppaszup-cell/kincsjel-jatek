@@ -130,6 +130,7 @@ export function applyPalette(el, pal) {
   if (!el || !pal) return;
   const set = (k, v) => el.style.setProperty(k, v);
   set('--card-accent', pal.accent);
+  set('--card-accent-faint', pal.accentFaint);
   set('--card-tile', pal.bgRaised);
   // re-point the theme tokens the components already consume
   set('--signal', pal.accent);

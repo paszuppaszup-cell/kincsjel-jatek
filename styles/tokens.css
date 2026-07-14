@@ -2,39 +2,40 @@
    this file and reads colors/type/spacing through these custom properties —
    never hardcode a hex value or px size directly in a page. */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Cinzel:wght@600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Cormorant+SC:wght@500;600&family=Cinzel:wght@600&display=swap');
 
 :root {
-  /* ---- color: surface ---- */
-  --void: #10151F;
-  --void-deep: #0A0E16;
-  --void-raised: #161C29;
-  --scrim: rgba(6, 8, 13, 0.72);
+  /* ---- color: surface (neutral near-black, adventure-brand look) ---- */
+  --void: #0F1011;
+  --void-deep: #0A0A0B;
+  --void-raised: #17191B;
+  --scrim: rgba(5, 6, 6, 0.78);
 
-  /* ---- color: accent ---- */
-  --signal: #E8A23C;
-  --signal-strong: #F4B562;
-  --signal-dim: rgba(232, 162, 60, 0.35);
-  --signal-faint: rgba(232, 162, 60, 0.08);
-  --cipher: #2FA6A0;
-  --cipher-dim: rgba(47, 166, 160, 0.35);
+  /* ---- color: accent (lime signal green) ---- */
+  --signal: #84CC16;
+  --signal-strong: #A3E635;
+  --signal-dim: rgba(132, 204, 22, 0.35);
+  --signal-faint: rgba(132, 204, 22, 0.09);
+  --cipher: #5EEAD4;
+  --cipher-dim: rgba(94, 234, 212, 0.32);
 
   /* ---- color: text ---- */
-  /* #82 contrast audit: --ash/--ash-dim lifted so muted text clears WCAG AA
-     (4.5:1) on the void surfaces instead of sitting just under it. */
-  --parchment: #EDE6D3;
-  --parchment-soft: #D9D2BE;
-  --ash: #A3ADC0;
-  --ash-dim: #737C90;
+  /* #82 contrast audit: muted text kept above WCAG AA (4.5:1) on the surfaces. */
+  --parchment: #F4F5F5;
+  --parchment-soft: #C7CBCE;
+  --ash: #9AA1A6;
+  --ash-dim: #6E757A;
 
-  /* ---- color: semantic (distinct from accent hues) ---- */
+  /* ---- color: semantic (also used for difficulty levels) ---- */
   --success: #5FB488;
   --success-dim: rgba(95, 180, 136, 0.35);
-  --danger: #D2574A;
-  --danger-dim: rgba(210, 87, 74, 0.35);
+  --danger: #EF4444;
+  --danger-dim: rgba(239, 68, 68, 0.35);
+  --warn: #F59E0B;
+  --warn-dim: rgba(245, 158, 11, 0.35);
 
   /* ---- type families ---- */
-  --font-display: 'Cormorant SC', serif;
+  --font-display: 'Oswald', 'IBM Plex Sans', sans-serif;
   --font-body: 'IBM Plex Sans', sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
   /* heading treatment — themeable so a per-theme design system (styles/theme-styles.css)

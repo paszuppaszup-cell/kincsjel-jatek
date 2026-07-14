@@ -28,6 +28,56 @@ function minutesLabel(m) {
   return m + ' perc';
 }
 
+/* ---------- compact card (carousel / grid listings) ---------- */
+
+const DIFF_CLASS = { 'Könnyű': 'easy', 'Közepes': 'mid', 'Nehéz': 'hard' };
+
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.4 4.6 13a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9A4.6 4.6 0 1 1 19.4 13Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+
+function metaItem(name, value) {
+  if (!value) return '';
+  return `<span class="qcard__m">${icon(name, 'qcard__mico')}${esc(value)}</span>`;
+}
+
+/**
+ * The compact listing card: cover with a difficulty chip and a favourite heart,
+ * then title, one-line summary and a small icon meta grid.
+ * Its accent (border, summary, active heart) is tinted from the cover art by
+ * js/palette.js — the same mechanism that makes a red cover give a red card.
+ */
+export function compactCard(h, d = {}) {
+  const detail = `palya.html?hunt=${encodeURIComponent(h.slug)}`;
+  const initial = esc((h.title || '?').trim()[0] || '?');
+  const cover = h.cover_url
+    ? `<img src="${esc(h.cover_url)}" alt="${esc(h.title)} — borítókép" loading="lazy" decoding="async">`
+    : `<span class="cover-mono">${initial}</span>`;
+
+  const dc = DIFF_CLASS[h.difficulty] || 'mid';
+  const chip = h.difficulty
+    ? `<span class="qcard__diff qcard__diff--${dc}">${esc(h.difficulty)}</span>` : '';
+
+  const meta = [
+    metaItem('clock', minutesLabel(h.estimated_minutes)),
+    metaItem('pin', d.distance ? d.distance + ' km' : h.location_label),
+    metaItem('rune', d.total ? d.total + ' jel' : null),
+    metaItem('globe', h.theme?.name),
+  ].filter(Boolean).join('');
+
+  return `<article class="qcard" data-slug="${esc(h.slug)}" data-theme="${esc(h.theme?.slug || '')}">
+    <a class="qcard__cover" href="${detail}" aria-label="${esc(h.title)}">
+      ${cover}
+      ${chip}
+    </a>
+    <button class="qcard__fav${d.fav ? ' is-on' : ''}" type="button" data-fav="${esc(h.slug)}"
+            aria-label="Kedvenc" aria-pressed="${!!d.fav}">${HEART}</button>
+    <a class="qcard__body" href="${detail}">
+      <h3 class="qcard__title">${esc(h.title)}</h3>
+      ${h.summary ? `<p class="qcard__sub">${esc(h.summary)}</p>` : ''}
+      <div class="qcard__meta">${meta}</div>
+    </a>
+  </article>`;
+}
+
 // One info tile: icon + value.
 function tile(name, value, wide) {
   if (!value) return '';

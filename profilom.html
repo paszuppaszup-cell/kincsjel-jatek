@@ -16,7 +16,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5' fill='%2310151F' stroke='%23E8A23C' stroke-width='2.5'/%3E%3Cpath d='M24 16 L24 34 M24 22 L16 14 M24 22 L32 14' stroke='%23E8A23C' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
     body { display: flex; justify-content: center; }
-    .screen { width: 100%; max-width: 560px; }
+    .screen { width: 100%; max-width: var(--container-sm); }
     .prof-hero { display: flex; align-items: center; gap: var(--space-5); }
     .prof-hero__meta { flex: 1; min-width: 0; }
     .prof-name { font-family: var(--font-display); font-size: var(--text-2xl); margin: 0; }
@@ -109,7 +109,10 @@
       const xp = localXp();
       const lvl = computeLevel(xp);
       $('lvlNum').textContent = lvl.level;
-      $('xpRing').style.setProperty('--pct', lvl.pct);
+      // #244 paint at 0% first, then set the real value next frame so the
+      // registered --pct custom property actually has something to transition from
+      $('xpRing').style.setProperty('--pct', 0);
+      requestAnimationFrame(() => requestAnimationFrame(() => $('xpRing').style.setProperty('--pct', lvl.pct)));
       $('lvlChip').textContent = lvl.name;
       const streak = computeStreak();
       $('streakLine').innerHTML = streak > 0 ? `<span class="streak__flame">🔥</span> ${streak} napos sorozat` : '';

@@ -277,6 +277,7 @@
       const btn = $('commentSubmit');
       if (btn.disabled) return; // #152 double-submit guard
       btn.disabled = true;
+      btn.classList.add('is-loading'); // #225
       $('commentNote').textContent = 'Küldés…'; $('commentNote').className = 'comment-note';
       try {
         await addComment(slug, body);
@@ -288,6 +289,7 @@
         $('commentNote').textContent = 'Hiba: ' + err.message; $('commentNote').className = 'comment-note err';
       } finally {
         btn.disabled = false;
+        btn.classList.remove('is-loading');
       }
     });
 

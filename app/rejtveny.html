@@ -507,6 +507,7 @@
         return;
       }
       submitBtn.disabled = true; submitBtn.textContent = 'Ellenőrzés…';
+      submitBtn.classList.add('is-loading'); // #225
       let ok = false;
       try {
         // #39 accept the exact guess or an accent/space-insensitive variant
@@ -523,6 +524,7 @@
         helper.textContent = 'Ez nem a jel szava. Nézd meg újra a nyomot — vagy kérj segítséget.';
         helper.hidden = false; input.setAttribute('aria-invalid', 'true');
         submitBtn.disabled = false; submitBtn.textContent = 'Beküldöm';
+        submitBtn.classList.remove('is-loading');
         return;
       }
 
@@ -532,6 +534,7 @@
       input.removeAttribute('aria-invalid');
       helper.textContent = 'Helyes. A jel felfénylik — irány a következő állomás.';
       helper.hidden = false; input.setAttribute('readonly', 'true');
+      submitBtn.classList.remove('is-loading');
       submitBtn.textContent = 'Rendben ✓';
       haptic(30);
       const r = submitBtn.getBoundingClientRect(); // #7 celebratory spark

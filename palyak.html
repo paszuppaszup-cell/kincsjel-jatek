@@ -81,7 +81,7 @@
     </svg>
 
     <header class="topbar">
-      <span class="topbar__brand">Pályák</span>
+      <h1 class="topbar__brand">Pályák</h1>
       <span class="topbar__group" style="display:flex;gap:var(--space-2);align-items:center;">
         <a class="btn btn--secondary" id="loginLink" href="index.html" hidden>Belépés</a>
         <button class="btn btn--secondary" id="logoutBtn" type="button" hidden>Kilépés</button>
@@ -246,7 +246,7 @@
       return `<article class="hunt-card card card--raised${recCls}">
         ${cover}
         <div class="hunt-card__badges">${difficultyBadge(h.difficulty)}${rec}
-          <button class="fav-btn ${fav ? 'is-on' : ''}" type="button" data-fav="${esc(h.slug)}" aria-label="Kedvenc" aria-pressed="${fav}" title="Kedvenc" style="margin-left:auto;">${fav ? '♥' : '♡'}</button>
+          <button class="fav-btn ${fav ? 'is-on' : ''}" type="button" data-fav="${esc(h.slug)}" aria-label="Kedvenc" aria-pressed="${fav}" data-tip="Kedvenc" style="margin-left:auto;">${fav ? '♥' : '♡'}</button>
         </div>
         <h3 class="hunt-card__title"><a href="palya.html?hunt=${encodeURIComponent(h.slug)}" style="color:inherit;text-decoration:none;">${esc(h.title)}</a></h3>
         <p class="hunt-card__meta">${meta}</p>
@@ -256,7 +256,7 @@
         <div class="hunt-card__actions">
           <a class="btn btn--primary" href="app/aktiv-vadaszat.html?hunt=${encodeURIComponent(h.slug)}">${play}</a>
           <a class="btn btn--ghost" href="kozosseg.html?hunt=${encodeURIComponent(h.slug)}">Közösség</a>
-          <button class="btn btn--ghost hunt-card__share" type="button" data-share="${esc(h.slug)}" aria-label="Pálya megosztása" title="Megosztás">⤴</button>
+          <button class="btn btn--ghost hunt-card__share" type="button" data-share="${esc(h.slug)}" aria-label="Pálya megosztása" data-tip="Megosztás">⤴</button>
         </div>
       </article>`;
     }

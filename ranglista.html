@@ -20,7 +20,7 @@
     .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 
     body { display: flex; justify-content: center; }
-    .screen { width: 100%; max-width: 560px; }
+    .screen { width: 100%; max-width: var(--container-sm); }
 
     .lb-intro { color: var(--parchment-soft); font-size: var(--text-sm); margin: 0 0 var(--space-4); }
 
@@ -59,7 +59,7 @@
         <a class="topbar__back" href="index.html" aria-label="Vissza a főoldalra" style="display:inline-flex;align-items:center;justify-content:center;width:var(--tap-min);height:var(--tap-min);margin-left:calc(var(--space-2)*-1);color:var(--parchment);text-decoration:none;">
           <svg aria-hidden="true" style="width:22px;height:22px;"><use href="#icon-back"></use></svg>
         </a>
-        <span class="topbar__brand">Ranglista</span>
+        <h1 class="topbar__brand">Ranglista</h1>
       </div>
       <span class="topbar__meta" id="lbMeta"></span>
     </header>

@@ -110,8 +110,13 @@ export function renderHuntMap(el, hunts, opts = {}) {
   addLocateControl(map, hunts, opts.onNearest);
 
   const located = (hunts || []).filter((h) => h.lat != null && h.lng != null);
-  const markers = located.map((h) =>
-    L.marker([h.lat, h.lng], { icon: pinIcon(huntColor(h), done.has(h.slug)) }).bindPopup(popupHtml(h, done.has(h.slug))));
+  const markers = located.map((h) => {
+    const m = L.marker([h.lat, h.lng], { icon: pinIcon(huntColor(h), done.has(h.slug)) }).bindPopup(popupHtml(h, done.has(h.slug)));
+    // #267 toggle the emphasised state while this pin's popup is open
+    m.on('popupopen', () => m.getElement()?.classList.add('is-selected'));
+    m.on('popupclose', () => m.getElement()?.classList.remove('is-selected'));
+    return m;
+  });
 
   // #63 cluster when the plugin is present, otherwise a plain feature group
   const group = (typeof L.markerClusterGroup === 'function')

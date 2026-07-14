@@ -111,28 +111,33 @@
     /* ---------- search bar ---------- */
     .qsearch { position: relative; margin-top: calc(var(--space-6) * -1); z-index: 2; }
     .qsearch__box {
-      display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 1px;
-      background: rgba(255,255,255,0.07);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px; overflow: hidden;
+      display: grid; grid-template-columns: repeat(5, 1fr) auto;
+      align-items: stretch;
+      background: #191A1C;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 10px;
     }
-    .qfield { position: relative; background: var(--void-raised); padding: 0.7rem 1rem; }
-    .qfield__lbl { display: block; font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ash-dim); margin-bottom: 2px; }
+    /* thin dividers between the fields, like the reference */
+    .qfield { position: relative; padding: 0.75rem 1.1rem; border-right: 1px solid rgba(255,255,255,0.09); }
+    .qfield__lbl { display: block; font-size: 0.58rem; letter-spacing: 0.11em; text-transform: uppercase; color: var(--ash-dim); margin-bottom: 3px; }
     .qfield select {
       appearance: none; width: 100%; background: none; border: none; outline: none;
-      color: var(--parchment); font-family: var(--font-body); font-size: 0.9rem;
+      color: var(--parchment); font-family: var(--font-body); font-size: 0.86rem;
       padding-right: 1.2rem; cursor: pointer;
     }
-    .qfield select option { background: var(--void-raised); }
-    .qfield__chev { position: absolute; right: 0.9rem; bottom: 0.95rem; width: 14px; height: 14px; color: var(--ash); pointer-events: none; }
+    .qfield select option { background: #191A1C; }
+    .qfield__chev { position: absolute; right: 1rem; bottom: 1rem; width: 13px; height: 13px; color: var(--ash); pointer-events: none; }
+    /* the button sits inside its own cell as a green pill, not a full-bleed block */
+    .qsearch__cell { display: grid; place-items: center; padding: 0.65rem 1.1rem; }
     .qsearch__btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       background: var(--signal); color: #0b0b0d; border: none; cursor: pointer;
-      padding: 0 2rem; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.08em;
-      text-transform: uppercase; font-family: var(--font-body);
+      padding: 0.65rem 1.5rem; border-radius: 6px;
+      font-weight: 700; font-size: 0.74rem; letter-spacing: 0.08em;
+      text-transform: uppercase; font-family: var(--font-body); white-space: nowrap;
     }
     .qsearch__btn:hover { background: var(--signal-strong); }
-    .qsearch__btn svg { width: 16px; height: 16px; }
+    .qsearch__btn svg { width: 15px; height: 15px; }
 
     /* ---------- section head ---------- */
     .sect { padding: var(--space-8) 0; }
@@ -165,30 +170,46 @@
 
     /* ---------- invite banner (the real referral feature) ---------- */
     .invite {
-      display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-6); align-items: center;
-      padding: var(--space-6);
-      border: 1px solid var(--signal-dim); border-radius: 12px;
-      background: linear-gradient(100deg, rgba(132,204,22,0.14), rgba(132,204,22,0.03) 60%, transparent);
+      display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: var(--space-6); align-items: center;
+      padding: var(--space-6) var(--space-6);
+      border: 1px solid rgba(132,204,22,0.30); border-radius: 10px;
+      background: radial-gradient(120% 180% at 8% 50%, rgba(132,204,22,0.16), rgba(132,204,22,0.03) 55%, transparent 80%), #121412;
     }
-    .invite__art { width: 84px; height: 84px; color: var(--signal); flex: none; }
+    .invite__art { width: 92px; height: 92px; color: var(--signal); flex: none; }
     .invite__title { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 1.35rem; color: var(--parchment); margin: 0; }
-    .invite__sub { margin: 4px 0 var(--space-4); color: var(--parchment-soft); font-size: 0.92rem; }
-    .invite__code { display: inline-block; font-family: var(--font-mono); font-size: 1rem; letter-spacing: 0.12em; color: var(--signal); background: rgba(0,0,0,0.35); border: 1px dashed var(--signal-dim); border-radius: 6px; padding: 0.45rem 0.9rem; margin-right: var(--space-3); }
-    .invite__perks { display: flex; flex-direction: column; gap: var(--space-4); }
-    .perk { display: flex; align-items: center; gap: var(--space-3); }
-    .perk svg { width: 30px; height: 30px; color: var(--signal); flex: none; }
-    .perk b { display: block; font-size: 0.74rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--parchment); }
-    .perk span { font-size: 0.8rem; color: var(--ash); }
-    @media (max-width: 1000px) { .invite { grid-template-columns: 1fr; text-align: left; } .invite__art { width: 60px; height: 60px; } }
+    .invite__sub { margin: 5px 0 var(--space-4); color: var(--parchment-soft); font-size: 0.88rem; }
+    .invite__code { display: inline-block; font-family: var(--font-mono); font-size: 0.95rem; letter-spacing: 0.12em; color: var(--signal); background: rgba(0,0,0,0.4); border: 1px dashed var(--signal-dim); border-radius: 6px; padding: 0.5rem 0.85rem; margin-right: var(--space-3); vertical-align: middle; }
+    /* three perks split by hairlines, as in the reference */
+    .invite__perks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .perk { display: flex; align-items: center; gap: 11px; padding: 0 var(--space-4); border-left: 1px solid rgba(255,255,255,0.10); }
+    .perk:first-child { border-left: none; }
+    .perk > svg { width: 30px; height: 30px; color: var(--signal); flex: none; }
+    .perk b { display: block; font-size: 0.7rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--parchment); margin-bottom: 2px; }
+    .perk i { font-style: normal; display: block; font-size: 0.75rem; line-height: 1.35; color: var(--ash); }
+    @media (max-width: 1080px) {
+      .invite { grid-template-columns: 1fr; }
+      .invite__art { width: 62px; height: 62px; }
+      .invite__perks { grid-template-columns: 1fr; gap: var(--space-4); }
+      .perk { border-left: none; padding: 0; }
+    }
 
     /* ---------- why us ---------- */
-    .why { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-5); }
-    .why__i { text-align: left; }
-    .why__i svg { width: 40px; height: 40px; color: var(--signal); margin-bottom: var(--space-3); }
-    .why__i b { display: block; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--parchment); margin-bottom: 5px; }
-    .why__i p { margin: 0; font-size: 0.82rem; line-height: 1.5; color: var(--ash); }
-    @media (max-width: 1000px) { .why { grid-template-columns: repeat(3, 1fr); } }
-    @media (max-width: 600px)  { .why { grid-template-columns: repeat(2, 1fr); } }
+    .why { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .why__i { padding: 0 var(--space-5); border-left: 1px solid rgba(255,255,255,0.09); }
+    .why__i:first-child { border-left: none; padding-left: 0; }
+    .why__i svg { width: 38px; height: 38px; color: var(--signal); margin-bottom: var(--space-3); }
+    .why__i b { display: block; font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--parchment); margin-bottom: 5px; }
+    .why__i p { margin: 0; font-size: 0.78rem; line-height: 1.5; color: var(--ash); }
+    @media (max-width: 1000px) {
+      .why { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5) 0; }
+      .why__i:nth-child(3n+1) { border-left: none; padding-left: 0; }
+    }
+    @media (max-width: 600px) {
+      .why { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .why__i:nth-child(3n+1) { border-left: 1px solid rgba(255,255,255,0.09); padding-left: var(--space-5); }
+      .why__i:nth-child(2n+1) { border-left: none; padding-left: 0; }
+    }
 
     /* ---------- faq ---------- */
     .faq { max-width: 800px; }
@@ -196,19 +217,28 @@
     /* ---------- footer ---------- */
     .ftr { background: #0A0A0B; border-top: 1px solid rgba(255,255,255,0.06); padding: var(--space-8) 0 0; }
     /* minmax(0,…) stops a long column (the brand blurb) from blowing past its track */
-    .ftr__grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-6); }
-    .ftr__col h4 { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--parchment); margin: 0 0 var(--space-4); font-family: var(--font-body); font-weight: 700; }
-    .ftr__col a, .ftr__col p { display: block; color: var(--ash); text-decoration: none; font-size: 0.85rem; margin-bottom: 9px; }
+    .ftr__grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.1fr); gap: var(--space-6); align-items: start; }
+    .ftr__col h4 { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--parchment); margin: 0 0 var(--space-4); font-family: var(--font-body); font-weight: 700; }
+    .ftr__col a, .ftr__col p { display: block; color: var(--ash); text-decoration: none; font-size: 0.83rem; margin-bottom: 10px; }
     .ftr__col a:hover { color: var(--signal); }
-    .ftr__sub { display: flex; gap: 6px; margin-top: var(--space-3); }
-    .ftr__sub input { flex: 1; min-width: 0; background: var(--void-raised); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: var(--parchment); padding: 0.55rem 0.7rem; font-family: var(--font-body); font-size: 0.85rem; }
-    .ftr__sub button { background: var(--signal); color: #0b0b0d; border: none; border-radius: 6px; padding: 0 0.9rem; font-weight: 700; cursor: pointer; font-size: 0.78rem; }
-    .ftr__bottom { display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-8); padding: var(--space-4) 0; border-top: 1px solid rgba(255,255,255,0.06); color: var(--ash-dim); font-size: 0.78rem; }
-    .ftr__bottom a { color: var(--ash-dim); }
-    @media (max-width: 900px) {
-      .ftr__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-      .ftr__col:first-child { grid-column: 1 / -1; }
+    /* contact rows carry a small leading icon, as in the reference */
+    .ftr__row { display: flex; align-items: center; gap: 9px; color: var(--ash); font-size: 0.83rem; margin-bottom: 10px; }
+    .ftr__row svg { width: 15px; height: 15px; color: var(--signal); flex: none; }
+    .ftr__social { display: flex; gap: 10px; margin-top: var(--space-2); }
+    .ftr__social a {
+      display: grid; place-items: center; width: 38px; height: 38px; margin: 0;
+      border-radius: 50%; background: #1B1D1F; color: var(--parchment);
+      transition: background var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
     }
+    .ftr__social a:hover { background: var(--signal); color: #0b0b0d; }
+    .ftr__social svg { width: 17px; height: 17px; }
+    .ftr__sub { display: flex; gap: 6px; margin-top: var(--space-3); }
+    .ftr__sub input { flex: 1; min-width: 0; background: #16181A; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: var(--parchment); padding: 0.55rem 0.7rem; font-family: var(--font-body); font-size: 0.83rem; }
+    .ftr__sub button { background: var(--signal); color: #0b0b0d; border: none; border-radius: 6px; padding: 0 0.9rem; font-weight: 700; cursor: pointer; font-size: 0.76rem; }
+    .ftr__bottom { display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-8); padding: var(--space-4) 0; border-top: 1px solid rgba(255,255,255,0.06); color: var(--ash-dim); font-size: 0.76rem; }
+    .ftr__bottom a { color: var(--ash-dim); }
+    @media (max-width: 1080px) { .ftr__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); } .ftr__col:first-child { grid-column: 1 / -1; } }
+    @media (max-width: 700px)  { .ftr__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
     /* ---------- responsive header ---------- */
     @media (max-width: 1080px) {
@@ -236,6 +266,14 @@
   <svg class="visually-hidden-sprite" aria-hidden="true">
     <defs>
       <symbol id="i-rune" viewBox="0 0 48 48"><polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 16 L24 34 M24 22 L16 14 M24 22 L32 14" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <!-- circular compass emblem for the wordmark -->
+      <symbol id="i-emblem" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55"/><path d="M24 2v5M24 41v5M2 24h5M41 24h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M31.5 16.5 26 26 16.5 31.5 22 22Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.6 7 12 12.8 20.4 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.4 6.5-10a6.5 6.5 0 1 0-13 0c0 4.6 6.5 10 6.5 10Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="11" r="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+      <symbol id="i-fb" viewBox="0 0 24 24"><path d="M14.5 8.5H17V5.6h-2.6c-2.3 0-3.6 1.4-3.6 3.7v1.6H8.4V14h2.4v6h3v-6h2.4l.5-3.1h-2.9V9.6c0-.8.3-1.1.7-1.1Z" fill="currentColor"/></symbol>
+      <symbol id="i-ig" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.7" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.7" cy="7.3" r="1.1" fill="currentColor"/></symbol>
+      <symbol id="i-yt" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m10.5 9.5 4.5 2.5-4.5 2.5Z" fill="currentColor"/></symbol>
+      <symbol id="i-tt" viewBox="0 0 24 24"><path d="M14 4v9.6a3 3 0 1 1-2.6-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 4c.6 2.2 2 3.4 4.2 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
       <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 8.5 13.2 13.2 8.5 15.5 10.8 10.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
       <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M10 4h4v2.2a1.8 1.8 0 1 0 3.6 0V4H20v4h-2.2a1.8 1.8 0 1 0 0 3.6H20V16h-4v-2.2a1.8 1.8 0 1 0-3.6 0V16H8v-4H5.8a1.8 1.8 0 1 0 0-3.6H8V4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
       <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.6 19c.9-3 3-4.6 5.4-4.6S13.5 16 14.4 19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M16 5.6a3 3 0 0 1 0 5.8M17.4 14.8c1.6.7 2.6 2.1 3.1 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
@@ -262,7 +300,7 @@
   <header class="hdr">
     <div class="wrap hdr__in">
       <a class="brand" href="index.html">
-        <svg class="brand__mark" aria-hidden="true"><use href="#i-rune"></use></svg>
+        <svg class="brand__mark" aria-hidden="true"><use href="#i-emblem"></use></svg>
         <span>
           <span class="brand__name">KINCS<em>JEL</em></span>
           <span class="brand__tag">KALANDOK · JELEK · ÉLMÉNYEK</span>
@@ -350,9 +388,21 @@
           </select>
           <svg class="qfield__chev" aria-hidden="true"><use href="#i-chev"></use></svg>
         </label>
-        <button class="qsearch__btn" type="submit">
-          <svg aria-hidden="true"><use href="#i-search"></use></svg>Keresés
-        </button>
+        <label class="qfield">
+          <span class="qfield__lbl">Jelek száma</span>
+          <select id="fClues">
+            <option value="">Bármennyi jel</option>
+            <option value="0-5">1–4 jel</option>
+            <option value="5-8">5–7 jel</option>
+            <option value="8-999">8 jel felett</option>
+          </select>
+          <svg class="qfield__chev" aria-hidden="true"><use href="#i-chev"></use></svg>
+        </label>
+        <span class="qsearch__cell">
+          <button class="qsearch__btn" type="submit">
+            <svg aria-hidden="true"><use href="#i-search"></use></svg>Keresés
+          </button>
+        </span>
       </form>
     </div>
 
@@ -382,9 +432,9 @@
           <button class="btn--cta" id="copyRef" type="button">Meghívó-link másolása</button>
         </div>
         <div class="invite__perks">
-          <span class="perk"><svg aria-hidden="true"><use href="#i-bolt"></use></svg><span><b>Azonnal használható</b><span>Nincs letöltés, nincs várakozás</span></span></span>
-          <span class="perk"><svg aria-hidden="true"><use href="#i-map"></use></svg><span><b>Bármely pályára</b><span>Bármelyik küldetésnél beváltható</span></span></span>
-          <span class="perk"><svg aria-hidden="true"><use href="#i-trophy"></use></svg><span><b>Közös ranglista</b><span>Mérjétek össze az eredményeiteket</span></span></span>
+          <span class="perk"><svg aria-hidden="true"><use href="#i-bolt"></use></svg><span><b>Azonnal használható</b><i>Nincs letöltés, nincs várakozás</i></span></span>
+          <span class="perk"><svg aria-hidden="true"><use href="#i-map"></use></svg><span><b>Bármely pályára</b><i>Bármelyik küldetésnél beváltható</i></span></span>
+          <span class="perk"><svg aria-hidden="true"><use href="#i-trophy"></use></svg><span><b>Közös ranglista</b><i>Mérjétek össze az eredményeiteket</i></span></span>
         </div>
       </div>
     </section>
@@ -436,7 +486,7 @@
       <div class="ftr__grid">
         <div class="ftr__col">
           <a class="brand" href="index.html" style="margin-bottom:var(--space-4);">
-            <svg class="brand__mark" aria-hidden="true"><use href="#i-rune"></use></svg>
+            <svg class="brand__mark" aria-hidden="true"><use href="#i-emblem"></use></svg>
             <span>
               <span class="brand__name">KINCS<em>JEL</em></span>
               <span class="brand__tag">KALANDOK · JELEK · ÉLMÉNYEK</span>
@@ -462,13 +512,27 @@
         </div>
 
         <div class="ftr__col">
-          <h4>Értesítés új pályákról</h4>
-          <p>Írd meg az e-mail címed, és szólunk, ha új küldetés érkezik.</p>
+          <h4>Kapcsolat</h4>
+          <!-- NOTE: fill these in with your real contact details -->
+          <span class="ftr__row"><svg aria-hidden="true"><use href="#i-mail"></use></svg>Írj nekünk a beküldő űrlapon</span>
+          <span class="ftr__row"><svg aria-hidden="true"><use href="#i-pin"></use></svg>Budapest, Magyarország</span>
+          <h4 style="margin-top:var(--space-5);">Értesítés új pályákról</h4>
           <form class="ftr__sub" id="newsletterForm">
             <input type="email" id="nlEmail" placeholder="te@example.com" aria-label="E-mail cím" required>
             <button type="submit">Kérem</button>
           </form>
           <p class="field__helper" id="nlNote" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="ftr__col">
+          <h4>Kövess minket!</h4>
+          <!-- NOTE: replace the href values with your real profile URLs -->
+          <div class="ftr__social">
+            <a href="#" aria-label="Facebook"><svg aria-hidden="true"><use href="#i-fb"></use></svg></a>
+            <a href="#" aria-label="Instagram"><svg aria-hidden="true"><use href="#i-ig"></use></svg></a>
+            <a href="#" aria-label="YouTube"><svg aria-hidden="true"><use href="#i-yt"></use></svg></a>
+            <a href="#" aria-label="TikTok"><svg aria-hidden="true"><use href="#i-tt"></use></svg></a>
+          </div>
         </div>
       </div>
 
@@ -584,16 +648,24 @@
     const huntBySlug = new Map();
     let allHunts = [], clueCounts = {};
 
+    // the hardest quest is featured — it gets the coloured rim + glow
+    function featuredSlug(list) {
+      const rank = { 'Nehéz': 3, 'Közepes': 2, 'Könnyű': 1 };
+      return [...list].sort((a, b) => (rank[b.difficulty] || 0) - (rank[a.difficulty] || 0))[0]?.slug || null;
+    }
+
     function render(list) {
       if (!list.length) {
         track.innerHTML = '<p class="q-empty">Nincs a szűrésnek megfelelő pálya.</p>';
         return;
       }
+      const feat = featuredSlug(list);
       track.innerHTML = list.map((h) => compactCard(h, {
         total: clueCounts[h.id] || 0,
         done: isDone(h.slug),
         started: !!getProgress(h.slug).startedAt,
         fav: isFavorite(h.slug),
+        featured: h.slug === feat,
       })).join('');
 
       // tint each card to its own cover artwork
@@ -612,18 +684,21 @@
     }
 
     function applyFilters() {
-      const t = $('fTheme').value, p = $('fPlace').value, d = $('fDiff').value, tm = $('fTime').value;
+      const t = $('fTheme').value, p = $('fPlace').value, d = $('fDiff').value;
+      const tm = $('fTime').value, cl = $('fClues').value;
       const [lo, hi] = tm ? tm.split('-').map(Number) : [null, null];
+      const [clo, chi] = cl ? cl.split('-').map(Number) : [null, null];
       render(allHunts.filter((h) => {
         if (t && (h.theme?.slug || '') !== t) return false;
         if (p && (h.location_label || '') !== p) return false;
         if (d && h.difficulty !== d) return false;
         if (tm) { const m = h.estimated_minutes || 0; if (m < lo || m >= hi) return false; }
+        if (cl) { const n = clueCounts[h.id] || 0; if (n < clo || n >= chi) return false; }
         return true;
       }));
     }
     $('questSearch').addEventListener('submit', (e) => { e.preventDefault(); applyFilters(); });
-    ['fTheme', 'fPlace', 'fDiff', 'fTime'].forEach((id) => $(id).addEventListener('change', applyFilters));
+    ['fTheme', 'fPlace', 'fDiff', 'fTime', 'fClues'].forEach((id) => $(id).addEventListener('change', applyFilters));
 
     // carousel arrows (mobile/tablet)
     const scrollRail = (dir) => track.scrollBy({ left: dir * (track.clientWidth * 0.8), behavior: 'smooth' });

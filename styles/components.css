@@ -1120,68 +1120,72 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--void-raised);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 12px;
+  background: #141517;
+  /* neutral rim by default — matching the reference, where only the featured
+     (hardest) quest carries a coloured border */
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
   overflow: hidden;
   transition: transform var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
-/* a tinted card gets its artwork's colour as a subtle rim + glow */
-.qcard[data-tinted="1"] { border-color: var(--card-accent); box-shadow: 0 0 0 1px var(--card-accent-faint, transparent), 0 10px 30px -18px var(--card-accent); }
+/* the featured quest gets the artwork's colour as a rim + outer glow */
+.qcard.is-featured { border-color: var(--card-accent); box-shadow: 0 0 22px -6px var(--card-accent); }
 @media (hover: hover) and (pointer: fine) {
-  .qcard:hover { transform: translateY(-4px); box-shadow: 0 16px 40px -20px var(--card-accent); }
+  .qcard:hover { transform: translateY(-4px); border-color: var(--card-accent); box-shadow: 0 16px 40px -22px var(--card-accent); }
 }
 
-.qcard__cover { position: relative; display: block; aspect-ratio: 16 / 10; background: var(--void-deep); overflow: hidden; }
+.qcard__cover { position: relative; display: block; aspect-ratio: 16 / 11; background: var(--void-deep); overflow: hidden; }
 .qcard__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .qcard__cover .cover-mono { height: 100%; border-bottom: none; }
 
-/* difficulty chip — semantic, not artwork-tinted */
+/* difficulty chip — semantic pill, not artwork-tinted */
 .qcard__diff {
-  position: absolute; top: 10px; left: 10px;
-  padding: 0.2rem 0.6rem; border-radius: 4px;
-  font-family: var(--font-body); font-size: 0.66rem; font-weight: 700;
-  letter-spacing: 0.06em; text-transform: uppercase; color: #0b0b0d;
+  position: absolute; top: 9px; left: 9px;
+  padding: 0.22rem 0.62rem; border-radius: var(--radius-pill);
+  font-family: var(--font-body); font-size: 0.6rem; font-weight: 700;
+  letter-spacing: 0.07em; text-transform: uppercase; color: #0b0b0d;
 }
-.qcard__diff--easy { background: var(--signal); }
-.qcard__diff--mid  { background: var(--warn, #F59E0B); }
-.qcard__diff--hard { background: var(--danger); color: #fff; }
+.qcard__diff--easy { background: var(--diff-easy); }
+.qcard__diff--mid  { background: var(--diff-mid); }
+.qcard__diff--hard { background: var(--diff-hard); color: #fff; }
 
 .qcard__fav {
-  position: absolute; top: 10px; right: 10px; z-index: 2;
+  position: absolute; top: 9px; right: 9px; z-index: 2;
   display: grid; place-items: center;
-  width: 34px; height: 34px; padding: 0;
+  width: 30px; height: 30px; padding: 0;
   border: none; border-radius: 50%; cursor: pointer;
-  background: rgba(10, 10, 12, 0.55);
-  backdrop-filter: blur(6px);
+  background: transparent;
   color: #fff;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
   transition: color var(--dur-fast), transform var(--dur-fast);
 }
-.qcard__fav svg { width: 18px; height: 18px; }
+.qcard__fav svg { width: 22px; height: 22px; }
 .qcard__fav.is-on { color: var(--card-accent); }
 .qcard__fav.is-on svg path { fill: currentColor; }
 @media (prefers-reduced-motion: no-preference) { .qcard__fav:active { transform: scale(0.88); } }
 
-.qcard__body { display: block; padding: var(--space-4); text-decoration: none; }
+.qcard__body { display: block; padding: 0.85rem 0.9rem 1rem; text-decoration: none; }
 .qcard__title {
-  margin: 0 0 4px; font-family: var(--font-body); font-weight: 700;
-  font-size: 1.02rem; line-height: 1.25; color: var(--parchment);
+  margin: 0 0 3px; font-family: var(--font-body); font-weight: 700;
+  font-size: 0.95rem; line-height: 1.25; color: var(--parchment);
   text-transform: none; letter-spacing: 0;
 }
 .qcard__sub {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-sm); line-height: 1.4; color: var(--parchment-soft);
+  margin: 0 0 0.7rem;
+  font-size: 0.78rem; line-height: 1.35; color: var(--ash);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.qcard[data-tinted="1"] .qcard__sub { color: var(--card-accent); }
+/* the featured quest echoes its artwork in the summary line, as in the reference */
+.qcard.is-featured .qcard__sub { color: var(--card-accent); }
 
-.qcard__meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px var(--space-3); }
+.qcard__meta { display: flex; flex-wrap: wrap; gap: 7px 0; }
 .qcard__m {
-  display: flex; align-items: center; gap: 6px; min-width: 0;
-  font-size: 0.78rem; color: var(--ash);
+  display: flex; align-items: center; gap: 5px; min-width: 0;
+  flex: 0 0 50%;
+  font-size: 0.72rem; color: var(--ash);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.qcard__mico { width: 14px; height: 14px; flex: none; color: var(--ash); }
+.qcard__mico { width: 13px; height: 13px; flex: none; color: var(--ash); }
 
 /* #128/#129/#133 in-game solver tools */
 .tool { display: flex; flex-direction: column; gap: var(--space-2); }

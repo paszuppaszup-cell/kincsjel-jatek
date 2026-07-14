@@ -63,7 +63,7 @@ export function compactCard(h, d = {}) {
     metaItem('globe', h.theme?.name),
   ].filter(Boolean).join('');
 
-  return `<article class="qcard" data-slug="${esc(h.slug)}" data-theme="${esc(h.theme?.slug || '')}">
+  return `<article class="qcard${d.featured ? ' is-featured' : ''}" data-slug="${esc(h.slug)}" data-theme="${esc(h.theme?.slug || '')}">
     <a class="qcard__cover" href="${detail}" aria-label="${esc(h.title)}">
       ${cover}
       ${chip}

@@ -34,6 +34,13 @@
   --warn: #F59E0B;
   --warn-dim: rgba(245, 158, 11, 0.35);
 
+  /* Difficulty colours are SEMANTIC and must never be re-tinted by a card's
+     cover palette (js/palette.js re-points --signal* per card), so they get
+     their own tokens rather than borrowing the accent. */
+  --diff-easy: #84CC16;
+  --diff-mid:  #F59E0B;
+  --diff-hard: #EF4444;
+
   /* ---- type families ---- */
   --font-display: 'Oswald', 'IBM Plex Sans', sans-serif;
   --font-body: 'IBM Plex Sans', sans-serif;
